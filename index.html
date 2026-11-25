@@ -81,8 +81,8 @@ body{background:radial-gradient(900px 500px at 88% -10%,#F7501B1f,transparent),r
 /* === CONFIGURACIÓN DE LA NUBE (Supabase): pega aquí tus dos datos === */
 const SUPABASE_URL='https://wwzkhfqfqucfeknvvkzz.supabase.co',SUPABASE_KEY='sb_publishable_5X1CZs8xPno6posImwHRWQ_6felfdEy';
 const LOGO=document.getElementById('lg').src;document.querySelectorAll('[data-logo]').forEach(i=>i.src=LOGO);{const l=document.createElement('link');l.rel='icon';l.href=LOGO;document.head.appendChild(l)}
-const LOW=0,COLS=['debts','lotes','products','sales','tx','customers','suppliers','purchases','orders','config'];let sb,subscribed=false;
-let db={products:[],sales:[],tx:[],customers:[],suppliers:[],purchases:[],orders:[],config:[],lotes:[],debts:[]};
+const LOW=0,COLS=['envios','debts','lotes','products','sales','tx','customers','suppliers','purchases','orders','config'];let sb,subscribed=false;
+let db={products:[],sales:[],tx:[],customers:[],suppliers:[],purchases:[],orders:[],config:[],lotes:[],debts:[],envios:[]};
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const m=n=>'$'+Math.round(+n||0).toLocaleString('es-CO');
@@ -333,14 +333,14 @@ const SH=[['usa','Casillero USA'],['nac','Envío nacional Colombia'],['int','Env
 const valOf=o=>o.items.reduce((a,i)=>a+i.qty*i.cost,0),shipTot=o=>SH.reduce((a,[k])=>a+(+(o.ship||{})[k]||0),0),exTot=o=>(+o.taxes||0)+shipTot(o);
 const findP=n=>db.products.find(p=>p.name.trim().toLowerCase()===String(n).trim().toLowerCase());
 function landed(o){const ex=exTot(o),v=valOf(o),u=o.items.reduce((a,i)=>a+i.qty,0);return o.items.map(i=>({...i,lc:i.cost+(o.mode==='prop'?(v?ex*i.cost/v:0):(u?ex/u:0))}))}
-const vSup=()=>vSup0()+vLotes();
+const vSup=()=>vSup0()+vLotes()+vEnvios();
 function vLotes(){
  return `<h3 class="font-semibold mt-2">Compras por lotes</h3>`+(db.lotes.slice().reverse().map(o=>{
   const s=ent('s',o.sid)||{},it=landed(o),pend=o.status!=='recibido';
-  return `<div class="card"><div class="flex justify-between gap-2"><div><b>${esc(o.name||'Lote')}</b><div class="mut text-xs">${esc(s.name||'—')} · ${o.d}</div></div><span class="shrink-0 h-fit px-2 py-0.5 rounded-lg text-xs font-semibold ${pend?'bg-[#FCEA0D]/10 text-[#FCEA0D]':'bg-[#1AB1E6]/15 text-[#1AB1E6]'}">${pend?'Aún no disponible en tienda':'En tienda'}</span></div>
+  return `<div class="card"><div class="flex justify-between gap-2"><div><b>${esc(o.name||'Lote')}</b><div class="mut text-xs">${esc(s.name||'—')} · ${o.d}</div><div class="text-xs mt-0.5"><b class="text-slate-200">${units(o)} productos</b> <span class="mut">(${o.items.length} artículo${o.items.length>1?'s':''})${o.envId?' · envío agrupado':''}</span></div></div><span class="shrink-0 h-fit px-2 py-0.5 rounded-lg text-xs font-semibold ${pend?'bg-[#FCEA0D]/10 text-[#FCEA0D]':'bg-[#1AB1E6]/15 text-[#1AB1E6]'}">${pend?'Aún no disponible en tienda':'En tienda'}</span></div>
   <div class="mt-2 text-sm">${it.map(i=>`<div class="flex justify-between gap-2 py-1 border-b border-[#26343d]/60"><span>${i.qty}× ${esc(i.name)}${i.bo?` <span class="text-[11px] px-1.5 rounded bg-[#1AB1E6]/15 text-[#1AB1E6]">Bajo pedido${bqOf(i)<i.qty?' '+bqOf(i)+' de '+i.qty:''} · ${esc((ent('c',i.cust)||{}).name||'')}</span>`:''}</span><span class="text-right">${m(i.lc)}${i.price>0&&i.lc>0?` <span class="mut text-xs">→ ${m(i.price)} (${((i.price-i.lc)/i.lc*100).toFixed(0)}%)</span>`:''}</span></div>`).join('')}</div>
   <div class="flex justify-between gap-2 text-xs mut mt-2"><span>Productos ${m(valOf(o))} · Taxes ${m(o.taxes)} · Envíos ${m(shipTot(o))}</span><b class="text-slate-200 shrink-0">Total ${m(valOf(o)+exTot(o))}</b></div>
-  ${pend&&!+((o.ship||{}).int)?'<div class="text-xs text-[#FCEA0D] mt-1">Falta el envío Colombia–Venezuela (último paso)</div>':''}
+  ${pend&&!+((o.ship||{}).int)?'<div class="text-xs text-[#FCEA0D] mt-1">Falta el envío Colombia–Venezuela (último paso). Si va junto con otros lotes, usa «Agrupar envío».</div>':''}
   <div class="flex justify-end gap-4 mt-3 text-xs">${pend?`<button class="text-[#FCEA0D]" onclick="recvLote('${o.id}')">Marcar recibido en tienda</button>`:''}<button class="text-[#1AB1E6]" onclick="loteForm('','${o.id}')">Editar</button><button class="text-rose-400" onclick="delLote('${o.id}')">Eliminar</button></div></div>`}).join('')||'<p class="mut text-sm py-3">Aún no hay compras por lotes.</p>');
 }
 let LF=null;
@@ -358,7 +358,7 @@ function drawLF(){const sc=(document.querySelector('#mod .card')||{}).scrollTop|
  <label class="flex items-center gap-2 text-sm mt-2"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${i.odebt!==false?'checked':''} onchange="LF.items[${k}].odebt=this.checked"> El cliente lo debe (sumar a su deuda)</label><p class="text-[11px] mut mt-1">Se anota en Bajo pedido con el precio de venta × esas unidades. Las demás unidades van al inventario al recibir el lote.</p>`:''}</div>`).join('')}</div>
  <button class="btn2 w-full" onclick="LF.items.push({id:uid(),name:'',qty:1,cost:0,price:0});drawLF()">+ Agregar producto</button>
  <b class="text-sm block mt-4">Taxes y envíos (se reparten entre los productos)</b>
- <div class="space-y-2 mt-2">${lb('Taxes (impuestos)',`<input type="number" class="inp" value="${LF.taxes||''}" oninput="LF.taxes=+this.value||0;sumLF()">`)}${SH.map(([k,t])=>lb(t,`<input type="number" class="inp" value="${LF.ship[k]||''}" oninput="LF.ship.${k}=+this.value||0;sumLF()">`)).join('')}
+ <div class="space-y-2 mt-2">${lb('Taxes (impuestos)',`<input type="number" class="inp" value="${LF.taxes||''}" oninput="LF.taxes=+this.value||0;sumLF()">`)}${SH.map(([k,t])=>k==='int'&&LF.envId?lb(t+' (repartido desde un envío agrupado)',`<input class="inp opacity-60" disabled value="${LF.ship.int||0}">`):lb(t,`<input type="number" class="inp" value="${LF.ship[k]||''}" oninput="LF.ship.${k}=+this.value||0;sumLF()">`)).join('')}
  ${lb('Cómo repartirlos',`<select class="inp" onchange="LF.mode=this.value;sumLF()"><option value="igual" ${LF.mode==='igual'?'selected':''}>Por igual entre todas las unidades</option><option value="prop" ${LF.mode==='prop'?'selected':''}>Proporcional al costo de cada producto</option></select>`)}
  ${lb('Pagado al proveedor ahora (el resto queda como deuda)',`<input type="number" class="inp" value="${LF.paid||''}" oninput="LF.paid=+this.value||0;sumLF()">`)}</div>
  <div id="lsum" class="card mt-3 text-sm"></div>
@@ -368,7 +368,7 @@ function setI(k,f,v){LF.items[k][f]=+v||0;sumLF()}
 function sumLF(){
  const it=landed(LF),v=valOf(LF),ex=exTot(LF),debt=Math.max(0,v+(+LF.taxes||0)-(+LF.paid||0));
  it.forEach((i,k)=>{const e=$('lr'+k);if(e)e.textContent='Costo final: '+m(i.lc)+' c/u'+(i.price>0&&i.lc>0?` · ganancia ${((i.price-i.lc)/i.lc*100).toFixed(1)}% (${m(i.price-i.lc)} por unidad)`:'')});
- $('lsum').innerHTML=`<div class="flex justify-between"><span class="mut">Productos</span><b>${m(v)}</b></div><div class="flex justify-between"><span class="mut">Taxes y envíos a repartir</span><b>${m(ex)}</b></div><div class="flex justify-between text-base mt-1"><span>Total del lote</span><b class="text-[#FCEA0D]">${m(v+ex)}</b></div><div class="flex justify-between"><span class="mut">Deuda con el proveedor</span><b class="text-rose-400">${m(debt)}</b></div>`;
+ $('lsum').innerHTML=`<div class="flex justify-between"><span class="mut">Total de productos</span><b>${units(LF)} unidades</b></div><div class="flex justify-between"><span class="mut">Valor de los productos</span><b>${m(v)}</b></div><div class="flex justify-between"><span class="mut">Taxes y envíos a repartir</span><b>${m(ex)}</b></div><div class="flex justify-between text-base mt-1"><span>Total del lote</span><b class="text-[#FCEA0D]">${m(v+ex)}</b></div><div class="flex justify-between"><span class="mut">Deuda con el proveedor</span><b class="text-rose-400">${m(debt)}</b></div>`;
 }
 function saveLF(){
  const its=LF.items.filter(i=>String(i.name).trim()&&i.qty>0);if(!its.length)return toast('Agrega al menos un producto');
@@ -380,7 +380,7 @@ function saveLF(){
  db.tx=db.tx.filter(x=>x.ref!==id);
  if(LF.paid>0)db.tx.push({id:uid(),ref:id,d:ld(),type:'out',amount:LF.paid,cat:'Compra de mercancía',method:'Efectivo',note:(s?s.name:'')+' · '+(LF.name||'lote')});
  if(old){Object.assign(old,LF);if(old.status==='recibido')landed(old).forEach(i=>{if(i.qty-bqOf(i)<=0)return;const p=findP(i.name);if(p)p.cost=Math.round(i.lc)})}else db.lotes.push(LF);
- syncOrders(old||LF);save();closeM();render();toast('Lote guardado');
+ syncOrders(old||LF);if(LF.envId){const e=db.envios.find(x=>x.id===LF.envId);if(e)applyEnv(e)}save();closeM();render();toast('Lote guardado');
 }
 const bqOf=i=>i.bo?Math.max(1,Math.min(i.qty,i.bq===undefined?i.qty:(+i.bq||1))):0;
 function syncOrders(L){
@@ -408,7 +408,7 @@ function delLote(id){
  if(o.status==='recibido')o.items.forEach(i=>{const q=i.qty-bqOf(i);if(q<=0)return;const p=findP(i.name);if(p)p.stock=Math.max(0,p.stock-q)});
  db.orders.filter(x=>x.lid===id).forEach(x=>{if(x.debt)ordDebt(x,-1)});db.orders=db.orders.filter(x=>x.lid!==id);
  const s=ent('s',o.sid);if(s)s.balance=Math.max(0,s.balance-(o.debt||0));
- db.tx=db.tx.filter(x=>x.ref!==id);db.lotes=db.lotes.filter(x=>x.id!==id);save();render();toast('Lote eliminado');
+ db.tx=db.tx.filter(x=>x.ref!==id);db.lotes=db.lotes.filter(x=>x.id!==id);db.envios.forEach(e=>{if(e.lotes.includes(id)){e.lotes=e.lotes.filter(x=>x!==id);applyEnv(e)}});save();render();toast('Lote eliminado');
 }
 
 /* ---------- VENTAS FIADAS (plazo de 10 días) ---------- */
@@ -517,7 +517,7 @@ function pnHtml(){
 }
 function buildMsg(cid){
  const c=ent('c',cid)||{},gr={};(pnGroups()[cid]||[]).forEach(o=>{(gr[o.status]=gr[o.status]||[]).push(o.name)});
- return `Hola ${c.name||''}, te escribimos de Cheetah Wheels.\n\nActualización de tu pedido:\n\n`+Object.entries(gr).map(([st,ns])=>`*${ST_MSG[st]||st}*\n`+ns.map(n=>'• '+n).join('\n')).join('\n\n')+`\n\nTe seguiremos avisando. ¡Gracias por confiar en nosotros!`;
+ return `Hola ${c.name||''}, te escribimos de Cheetah Wheels.\n\n_Este es un mensaje automático de actualización de tu pedido._\n\n`+Object.entries(gr).map(([st,ns])=>`*${ST_MSG[st]||st}*\n`+ns.map(n=>'• '+n).join('\n')).join('\n\n')+`\n\nTe seguiremos avisando. ¡Gracias por confiar en nosotros!`;
 }
 function pnView(cid){
  const c=ent('c',cid)||{};
@@ -533,6 +533,53 @@ function sendWA(cid,txt){
 }
 function pnDrop(cid){const ids=new Set((pnGroups()[cid]||[]).map(o=>o.id));setPN(PN().filter(x=>!ids.has(x.oid)));save();render()}
 function notifyO(id){const o=db.orders.find(x=>x.id===id);qMsg(o);save();sendWA(o.cust)}
+
+/* ---------- ENVÍOS AGRUPADOS COLOMBIA–VENEZUELA ---------- */
+const units=l=>l.items.reduce((a,i)=>a+(+i.qty||0),0);
+function envAlloc(e){
+ const ls=e.lotes.map(id=>db.lotes.find(l=>l.id===id)).filter(Boolean),w=ls.map(l=>e.mode==='prop'?valOf(l):units(l)),tw=w.reduce((a,b)=>a+b,0)||1;
+ let rest=Math.round(+e.total||0);return ls.map((l,i)=>{const sh=i===ls.length-1?rest:Math.round((+e.total||0)*w[i]/tw);rest-=sh;return{l,sh}});
+}
+function shipChanged(l){if(l.status==='recibido')landed(l).forEach(i=>{if(i.qty-bqOf(i)<=0)return;const p=findP(i.name);if(p)p.cost=Math.round(i.lc)});syncOrders(l)}
+function applyEnv(e){envAlloc(e).forEach(({l,sh})=>{l.envId=e.id;l.ship=l.ship||{usa:0,nac:0,int:0};l.ship.int=sh;shipChanged(l)})}
+function vEnvios(){
+ return `<div class="flex items-center justify-between mt-2"><h3 class="font-semibold">Envíos Colombia–Venezuela agrupados</h3><button class="btn !py-1.5 !px-3 text-sm" onclick="envForm()">+ Agrupar envío</button></div>`+(db.envios.slice().reverse().map(e=>{
+  const ls=e.lotes.map(id=>db.lotes.find(l=>l.id===id)).filter(Boolean),u=ls.reduce((a,l)=>a+units(l),0);
+  return `<div class="card"><div class="flex justify-between gap-2"><div><b>${esc(e.name||'Envío')}</b><div class="mut text-xs">${e.d} · ${ls.length} lote${ls.length!==1?'s':''} · ${u} productos</div></div><b class="shrink-0">${m(e.total)}</b></div>
+  <div class="mt-2 text-sm">${ls.map(l=>`<div class="flex justify-between py-1 border-b border-[#26343d]/60"><span>${esc(l.name||'Lote')} <span class="mut text-xs">· ${units(l)} prod.</span></span><span>${m((l.ship||{}).int||0)}</span></div>`).join('')}</div>
+  <div class="flex justify-between text-xs mut mt-2"><span>${e.mode==='prop'?'Repartido proporcional al costo':'Repartido por igual entre unidades'}</span><span>${u?m(e.total/u)+' por producto':''}</span></div>
+  <div class="flex justify-end gap-4 mt-3 text-xs"><button class="text-[#1AB1E6]" onclick="envForm('${e.id}')">Editar</button><button class="text-rose-400" onclick="delEnv('${e.id}')">Eliminar</button></div></div>`}).join('')||'<p class="mut text-sm py-3">Cuando envíes varios lotes juntos a Venezuela, agrúpalos aquí y el costo se reparte solo.</p>');
+}
+let EF=null;
+function envForm(id){const e=id?db.envios.find(x=>x.id===id):null;EF=e?JSON.parse(JSON.stringify(e)):{id:'',name:'',d:ld(),total:0,mode:'igual',lotes:[]};drawEF()}
+function drawEF(){
+ const el=db.lotes.filter(l=>!l.envId||l.envId===EF.id);
+ modal(`<h3 class="font-semibold text-lg">${EF.id?'Editar':'Nuevo'} envío agrupado Colombia–Venezuela</h3>
+ <input class="inp my-2" placeholder="Nombre (ej. Envío 25 nov)" value="${esc(EF.name)}" oninput="EF.name=this.value">
+ <label class="block"><span class="mut text-[11px]">Costo total del envío (COP)</span><input type="number" class="inp" value="${EF.total||''}" oninput="EF.total=+this.value||0;sumEF()"></label>
+ <label class="block mt-2"><span class="mut text-[11px]">Cómo repartirlo entre los lotes</span><select class="inp" onchange="EF.mode=this.value;sumEF()"><option value="igual" ${EF.mode==='igual'?'selected':''}>Por igual entre todos los productos</option><option value="prop" ${EF.mode==='prop'?'selected':''}>Proporcional al costo de cada lote</option></select></label>
+ <b class="text-sm block mt-3">Lotes que van en este envío</b>
+ ${el.map(l=>`<label class="flex items-center gap-2 py-2 border-b border-[#26343d]/60 text-sm"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${EF.lotes.includes(l.id)?'checked':''} onchange="togEF('${l.id}',this.checked)"><span class="flex-1">${esc(l.name||'Lote')} <span class="mut text-xs">· ${esc((ent('s',l.sid)||{}).name||'')} · ${units(l)} prod. · ${m(valOf(l))}</span></span></label>`).join('')||'<p class="mut text-sm py-2">No hay lotes disponibles para agrupar.</p>'}
+ <div id="esum" class="card mt-3 text-sm"></div>
+ <div class="flex gap-2 pt-3"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="saveEF()">Guardar envío</button></div>`);sumEF();
+}
+function togEF(id,on){EF.lotes=EF.lotes.filter(x=>x!==id);if(on)EF.lotes.push(id);sumEF()}
+function sumEF(){
+ const a=envAlloc(EF),u=a.reduce((x,y)=>x+units(y.l),0);
+ $('esum').innerHTML=a.map(x=>`<div class="flex justify-between"><span class="mut">${esc(x.l.name||'Lote')} (${units(x.l)} prod.)</span><b>${m(x.sh)}</b></div>`).join('')+(a.length?`<div class="flex justify-between mt-1"><span class="mut">Costo por producto</span><b class="text-[#FCEA0D]">${m((+EF.total||0)/(u||1))}</b></div>`:'<span class="mut">Elige al menos un lote</span>');
+}
+function saveEF(){
+ if(!EF.lotes.length)return toast('Elige al menos un lote');
+ const id=EF.id||uid(),old=EF.id?db.envios.find(x=>x.id===EF.id):null;EF.id=id;
+ (old?old.lotes:[]).filter(x=>!EF.lotes.includes(x)).forEach(x=>{const l=db.lotes.find(y=>y.id===x);if(l){delete l.envId;l.ship=l.ship||{};l.ship.int=0;shipChanged(l)}});
+ if(old)Object.assign(old,EF);else db.envios.push(EF);
+ applyEnv(EF);save();closeM();render();toast('Envío agrupado guardado');
+}
+function delEnv(id){
+ const e=db.envios.find(x=>x.id===id);if(!confirm('¿Eliminar este envío agrupado? Los lotes quedarán sin envío Colombia–Venezuela asignado.'))return;
+ e.lotes.forEach(x=>{const l=db.lotes.find(y=>y.id===x);if(l){delete l.envId;l.ship=l.ship||{};l.ship.int=0;shipChanged(l)}});
+ db.envios=db.envios.filter(x=>x.id!==id);save();render();toast('Envío eliminado');
+}
 
 /* ---------- BAJO PEDIDO ---------- */
 const OST=['Con el proveedor','El proveedor envió el paquete','Llegó al casillero','El casillero envió el paquete','Llegó a nuestro almacén en Colombia','Se envió a nuestra tienda en Venezuela','Llegó a Venezuela','Enviado al cliente','Reembolsado'];
