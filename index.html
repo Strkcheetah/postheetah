@@ -142,7 +142,7 @@ function vHome(){
  const low=db.products.filter(p=>p.stock<=LOW);
  const c=(l,v,col='')=>`<div class="card"><div class="mut text-xs mb-1">${l}</div><div class="text-xl font-semibold ${col}">${v}</div></div>`;
  const qb='flex items-center justify-center gap-2 py-3.5';
- return head('Resumen',`<span class="mut text-sm">${d}</span>`)+ratesHtml()+
+ return head('Resumen',`<span class="mut text-sm">${d}</span>`)+ratesHtml()+pnHtml()+
  `<div class="card full mb-3" style="background:linear-gradient(135deg,#F7501B,#b9340e 62%,#0b4a66);border-color:#F7501B66"><div class="text-white/80 text-sm">Total invertido en inventario</div><div class="text-4xl font-bold mt-1 tracking-tight">${m(inv)}</div>
  <div class="grid grid-cols-2 gap-3 mt-4 text-sm"><div><div class="text-white/75 text-xs">Valor a precio de venta</div><b>${m(val)}</b></div><div><div class="text-white/75 text-xs">Ganancia potencial</div><b>${m(val-inv)}</b></div></div></div>
  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">${c('Ventas hoy',m(T(vd)),'text-[#FCEA0D]')}${c('Ganancia hoy',m(G(vd)),'text-[#FCEA0D]')}${c('Ventas del mes',m(T(vm)))}${c('Ganancia del mes',m(G(vm)),'text-[#FCEA0D]')}${c('Gastos del mes',m(g),'text-rose-400')}${c('Por cobrar',m(sum(db.customers)))}${c('Por pagar',m(sum(db.suppliers)),'text-rose-400')}${c('Productos',db.products.length)}${c('Pedidos activos',db.orders.filter(oa).length)}${c('Lotes en camino',db.lotes.filter(o=>o.status!=='recibido').length)}${c('Mis deudas',m(db.debts.reduce((a,d)=>a+drem(d),0)),'text-rose-400')}${c('Fiados vencidos',db.sales.filter(s=>isF(s)&&spend(s)>0&&fdl(s)<=0).length,'text-rose-400')}${c('Reembolsos por vencer (≤7 días)',db.orders.filter(o=>o.status!=='Reembolsado'&&left(o)>0&&left(o)<=7).length,'text-rose-400')}</div>
@@ -389,7 +389,7 @@ function syncOrders(L){
   if(!i.bo||!i.cust)return;keep.add(i.id);
   const bq=bqOf(i),d={name:(bq>1?bq+'× ':'')+i.name,cust:i.cust,sid:L.sid,value:Math.round(i.price*bq)||0,cost:Math.round(((LC.find(x=>x.id===i.id)||i).lc||i.cost)*bq),debt:i.odebt!==false,lid:L.id,iid:i.id},o=db.orders.find(x=>x.lid===L.id&&x.iid===i.id);
   if(o){const same=o.debt&&d.debt&&o.cust===d.cust&&o.value===d.value;if(o.debt&&!same)ordDebt(o,-1);Object.assign(o,d);if(o.debt&&!same)ordDebt(o,1)}
-  else{const n={id:uid(),d:ld(),status:L.status==='recibido'?'En mi tienda':'Con el proveedor',note:'Lote: '+(L.name||''),img:'',...d};db.orders.push(n);
+  else{const n={id:uid(),d:ld(),status:L.status==='recibido'?'Llegó a Venezuela':'Con el proveedor',note:'Lote: '+(L.name||''),img:'',...d};db.orders.push(n);qMsg(n);
    if(n.debt)ordDebt(n,1);else{const c=ent('c',n.cust);if(c)c.hist.push({d:ld(),type:'Pedido (sin deuda)',amount:n.value,note:n.name})}}
  });
  db.orders.filter(x=>x.lid===L.id&&!keep.has(x.iid)).forEach(o=>{if(o.debt)ordDebt(o,-1);db.orders=db.orders.filter(x=>x.id!==o.id)});
@@ -401,7 +401,7 @@ function recvLote(id){
  const o=db.lotes.find(x=>x.id===id);if(!confirm('¿Marcar como recibido en tienda? Los productos se sumarán al inventario con su costo final.'))return;
  landed(o).forEach(i=>{const q=i.qty-bqOf(i);if(q<=0)return;const p=findP(i.name),c=Math.round(i.lc);
   if(p){p.stock+=q;p.cost=c;if(i.price>0)p.price=i.price}else db.products.push({id:uid(),name:i.name,sku:'',cost:c,price:i.price||0,stock:q,cat:'',cats:[],img:''})});
- o.status='recibido';o.rd=ld();db.orders.filter(x=>x.lid===o.id&&!['Reembolsado','Entregado al cliente'].includes(x.status)).forEach(x=>x.status='En mi tienda');save();render();toast('Lote recibido: inventario actualizado');
+ o.status='recibido';o.rd=ld();db.orders.filter(x=>x.lid===o.id&&!['Reembolsado','Enviado al cliente'].includes(x.status)).forEach(x=>{x.status='Llegó a Venezuela';qMsg(x)});save();render();toast('Lote recibido: inventario actualizado');
 }
 function delLote(id){
  const o=db.lotes.find(x=>x.id===id);if(!confirm('¿Eliminar el lote?'+(o.status==='recibido'?' Se restarán sus unidades del inventario.':'')+(db.orders.some(x=>x.lid===id)?' También se eliminarán los pedidos de clientes ligados a este lote.':'')))return;
@@ -501,10 +501,43 @@ function debtPays(id){
 function delDebtPay(id,pid){if(!confirm('¿Eliminar este pago? También se quita de Caja.'))return;const d=db.debts.find(x=>x.id===id);d.pays=d.pays.filter(x=>x.id!==pid);db.tx=db.tx.filter(x=>x.ref!==pid);save();closeM();render()}
 function delDebt(id){if(!confirm('¿Eliminar esta deuda? Los pagos ya registrados en Caja se conservan.'))return;db.debts=db.debts.filter(x=>x.id!==id);save();render();toast('Deuda eliminada')}
 
+/* ---------- AVISOS AL CLIENTE POR WHATSAPP ---------- */
+const ST_OLD={'Por pedir al proveedor':'Con el proveedor','En tránsito':'El proveedor envió el paquete','En aduana':'Llegó al casillero','Entregado al cliente':'Enviado al cliente','En mi tienda':'Llegó a Venezuela'};
+const ST_MSG={'Con el proveedor':'Tu pedido ya está con el proveedor','El proveedor envió el paquete':'El proveedor envió tu paquete','Llegó al casillero':'Tu paquete llegó al casillero','El casillero envió el paquete':'El casillero envió tu paquete','Llegó a nuestro almacén en Colombia':'Tu paquete llegó a nuestro almacén en Colombia','Se envió a nuestra tienda en Venezuela':'Tu paquete se envió a nuestra tienda en Venezuela','Llegó a Venezuela':'Tu paquete llegó a Venezuela','Enviado al cliente':'Tu pedido fue enviado, ¡ya va hacia ti!'};
+async function loadAll(){await loadAll0();db.orders.forEach(o=>{if(ST_OLD[o.status])o.status=ST_OLD[o.status]})}
+const PN=()=>(db.config.find(x=>x.id==='pn')||{items:[]}).items;
+function setPN(items){const i=db.config.findIndex(x=>x.id==='pn'),r={id:'pn',items};if(i>=0)db.config[i]=r;else db.config.push(r)}
+function qMsg(o){if(o.status==='Reembolsado'||!o.cust)return;setPN([...PN().filter(x=>x.oid!==o.id),{oid:o.id,status:o.status,t:Date.now()}])}
+function waNum(p){const t=String(p||'').trim(),d=t.replace(/\D/g,'');if(t.startsWith('+'))return d;if(d.startsWith('00'))return d.slice(2);if(d.length===11&&d[0]==='0')return '58'+d.slice(1);if(d.length===10&&d[0]==='3')return '57'+d;if(d.length===10&&d[0]==='4')return '58'+d;return d}
+function pnGroups(){const g={};PN().forEach(x=>{const o=db.orders.find(y=>y.id===x.oid);if(o)(g[o.cust]=g[o.cust]||[]).push(o)});return g}
+function pnHtml(){
+ const g=pnGroups(),ks=Object.keys(g);if(!ks.length)return '';
+ return `<div class="card full" style="border-color:#1AB1E666"><b>Mensajes por enviar a clientes (${ks.length})</b><p class="mut text-xs mb-1">Cada cliente recibe un solo mensaje con todos los productos que actualizaste.</p>${ks.map(cid=>{const c=ent('c',cid)||{},n=g[cid].length;
+ return `<div class="flex items-center justify-between gap-2 py-2 border-b border-[#26343d]/60 text-sm"><div class="min-w-0"><b>${esc(c.name||'—')}</b><div class="mut text-xs">${n} producto${n>1?'s':''}${c.phone?'':' · <span class="text-rose-400">sin teléfono</span>'}</div></div><div class="flex items-center gap-2 shrink-0"><button class="btn !py-1.5 !px-3 text-xs" onclick="sendWA('${cid}')">Enviar WhatsApp</button><button class="btn2 !py-1.5 !px-3 text-xs" onclick="pnView('${cid}')">Ver</button><button class="text-rose-400 text-xs" onclick="pnDrop('${cid}')">Descartar</button></div></div>`}).join('')}</div>`;
+}
+function buildMsg(cid){
+ const c=ent('c',cid)||{},gr={};(pnGroups()[cid]||[]).forEach(o=>{(gr[o.status]=gr[o.status]||[]).push(o.name)});
+ return `Hola ${c.name||''}, te escribimos de Cheetah Wheels.\n\nActualización de tu pedido:\n\n`+Object.entries(gr).map(([st,ns])=>`*${ST_MSG[st]||st}*\n`+ns.map(n=>'• '+n).join('\n')).join('\n\n')+`\n\nTe seguiremos avisando. ¡Gracias por confiar en nosotros!`;
+}
+function pnView(cid){
+ const c=ent('c',cid)||{};
+ modal(`<h3 class="font-semibold text-lg mb-1">Mensaje para ${esc(c.name||'')}</h3><p class="mut text-xs mb-2">${c.phone?'WhatsApp: +'+waNum(c.phone):'<span class="text-rose-400">Este cliente no tiene teléfono. Agrégalo en Clientes → Editar.</span>'}</p>
+ <textarea id="pmt" class="inp" rows="10">${esc(buildMsg(cid))}</textarea><p class="mut text-[11px] mt-1">Puedes editar el texto antes de enviarlo.</p>
+ <div class="flex gap-2 pt-3"><button class="btn2 flex-1" onclick="closeM()">Cerrar</button><button class="btn flex-1" onclick="sendWA('${cid}',$('pmt').value)">Enviar WhatsApp</button></div>`);
+}
+function sendWA(cid,txt){
+ const c=ent('c',cid)||{};if(!c.phone)return toast('Este cliente no tiene teléfono: agrégalo en Clientes → Editar');
+ const msg=txt||buildMsg(cid);window.open('https://wa.me/'+waNum(c.phone)+'?text='+encodeURIComponent(msg),'_blank');
+ const ids=new Set((pnGroups()[cid]||[]).map(o=>o.id));db.orders.forEach(o=>{if(ids.has(o.id))o.lastMsg=ld()});
+ setPN(PN().filter(x=>!ids.has(x.oid)));save();closeM();render();
+}
+function pnDrop(cid){const ids=new Set((pnGroups()[cid]||[]).map(o=>o.id));setPN(PN().filter(x=>!ids.has(x.oid)));save();render()}
+function notifyO(id){const o=db.orders.find(x=>x.id===id);qMsg(o);save();sendWA(o.cust)}
+
 /* ---------- BAJO PEDIDO ---------- */
-const OST=['Por pedir al proveedor','Con el proveedor','En tránsito','En aduana','En mi tienda','Entregado al cliente','Reembolsado'];
-const OBG={'Entregado al cliente':'bg-[#FCEA0D]/10 text-[#FCEA0D]','Reembolsado':'bg-slate-500/20 text-slate-300','En mi tienda':'bg-[#1AB1E6]/15 text-[#1AB1E6]'};
-const oa=o=>!['Entregado al cliente','Reembolsado'].includes(o.status);
+const OST=['Con el proveedor','El proveedor envió el paquete','Llegó al casillero','El casillero envió el paquete','Llegó a nuestro almacén en Colombia','Se envió a nuestra tienda en Venezuela','Llegó a Venezuela','Enviado al cliente','Reembolsado'];
+const OBG={'Enviado al cliente':'bg-[#FCEA0D]/10 text-[#FCEA0D]','Reembolsado':'bg-slate-500/20 text-slate-300','Llegó a Venezuela':'bg-[#1AB1E6]/15 text-[#1AB1E6]'};
+const oa=o=>!['Enviado al cliente','Reembolsado'].includes(o.status);
 const left=o=>90-Math.floor((Date.now()-new Date(o.d+'T00:00:00'))/864e5);
 let ofil='Activos';
 function vOrd(){
@@ -512,8 +545,8 @@ function vOrd(){
  const l=db.orders.filter(o=>(o.name+nm('c',o.cust)+nm('s',o.sid)).toLowerCase().includes(q.toLowerCase())&&(ofil==='Todos'||(ofil==='Activos'?oa(o):o.status===ofil))).slice().reverse();
  const cd=(a,b,col='')=>`<div class="card"><div class="mut text-xs mb-1">${a}</div><div class="text-xl font-semibold ${col}">${b}</div></div>`;
  return head('Bajo pedido',`<button class="btn flex items-center gap-1" onclick="ordForm()">${ic('plus',18)} Pedido</button>`)+
- `<div class="grid grid-cols-3 gap-3">${cd('Activos',act.length)}${cd('Valor en pedidos',m(act.reduce((x,o)=>x+o.value,0)),'text-[#FCEA0D]')}${cd('Reembolso ≤7 días',db.orders.filter(o=>o.status!=='Reembolsado'&&left(o)>0&&left(o)<=7).length,'text-rose-400')}</div>
- <div class="flex gap-2 flex-wrap items-center">${[['Activos','Activos'],['Entregado al cliente','Entregados'],['Todos','Todos']].map(([k,t])=>`<button class="px-3 py-1.5 rounded-full text-sm ${ofil===k?'bg-[#F7501B] text-white font-semibold':'btn2 !py-1.5'}" onclick="ofil='${k}';render()">${t}</button>`).join('')}<input class="inp !w-auto flex-1 min-w-[160px]" placeholder="Buscar producto, cliente o proveedor" value="${esc(q)}" onchange="q=this.value;render()"></div>`+
+ `${pnHtml()}<div class="grid grid-cols-3 gap-3">${cd('Activos',act.length)}${cd('Valor en pedidos',m(act.reduce((x,o)=>x+o.value,0)),'text-[#FCEA0D]')}${cd('Reembolso ≤7 días',db.orders.filter(o=>o.status!=='Reembolsado'&&left(o)>0&&left(o)<=7).length,'text-rose-400')}</div>
+ <div class="flex gap-2 flex-wrap items-center">${[['Activos','Activos'],['Enviado al cliente','Enviados'],['Todos','Todos']].map(([k,t])=>`<button class="px-3 py-1.5 rounded-full text-sm ${ofil===k?'bg-[#F7501B] text-white font-semibold':'btn2 !py-1.5'}" onclick="ofil='${k}';render()">${t}</button>`).join('')}<input class="inp !w-auto flex-1 min-w-[160px]" placeholder="Buscar producto, cliente o proveedor" value="${esc(q)}" onchange="q=this.value;render()"></div>`+
  (l.map(o=>{const dl=left(o),pc=Math.max(0,Math.min(100,dl/90*100)),col=dl<=7?'#fb7185':dl<=30?'#FCEA0D':'#1AB1E6';
  return `<div class="card"><div class="flex gap-3">${pic(o,'w-24 h-24 shrink-0')}<div class="flex-1 min-w-0"><div class="flex justify-between gap-2"><b class="truncate">${esc(o.name)}</b><b class="text-[#FCEA0D] shrink-0">${m(o.value)}</b></div>
  <div class="text-xs mut mt-0.5">Cliente: <span class="text-slate-200">${esc(nm('c',o.cust))||'—'}</span></div><div class="text-xs mut">Proveedor: <span class="text-slate-200">${esc(nm('s',o.sid))||'—'}</span></div>
@@ -522,7 +555,7 @@ function vOrd(){
  ${o.value>0?`<div class="mt-3"><div class="flex justify-between text-xs mb-1"><span class="mut">Anticipos ${m(opaid(o))} · Falta <b class="text-rose-400">${m(odue(o))}</b></span><span class="flex gap-3"><button class="text-[#1AB1E6]" onclick="advForm('${o.id}')">+ Anticipo</button>${opaid(o)>0?`<button class="text-[#1AB1E6]" onclick="advList('${o.id}')">Ver</button>`:''}</span></div><div class="prog"><i style="width:${Math.min(100,opaid(o)/o.value*100)}%;background:#1AB1E6"></i></div></div>`:''}
  <div class="mt-3"><div class="mut text-xs mb-1">Dónde está ahora</div><select class="inp !py-1.5 text-sm ${OBG[o.status]||''}" onchange="setSt('${o.id}',this.value)">${so(OST,o.status)}</select>${o.note?`<p class="text-xs mut mt-1">${esc(o.note)}</p>`:''}</div>
  ${o.status==='Reembolsado'?'':`<div class="mt-3"><div class="flex justify-between text-xs mb-1"><span class="mut">Reembolso · registrado ${o.d}</span><b style="color:${col}">${dl>0?dl+' días restantes':'Plazo vencido'}</b></div><div class="prog"><i style="width:${pc}%;background:${col}"></i></div></div>`}
- <div class="flex justify-end gap-4 mt-3 text-xs"><button class="text-[#1AB1E6]" onclick="ordForm('${o.id}')">Editar</button><button class="text-rose-400" onclick="delO('${o.id}')">Eliminar</button></div></div>`}).join('')||empty());
+ <div class="flex justify-end gap-4 mt-3 text-xs"><button class="text-[#FCEA0D]" onclick="notifyO('${o.id}')">Avisar al cliente${o.lastMsg?' ('+o.lastMsg.slice(5)+')':''}</button><button class="text-[#1AB1E6]" onclick="ordForm('${o.id}')">Editar</button><button class="text-rose-400" onclick="delO('${o.id}')">Eliminar</button></div></div>`}).join('')||empty());
 }
 function ordDebt(o,sg){const c=ent('c',o.cust);if(!c)return;c.balance=Math.max(0,c.balance+sg*odue(o));c.hist.push({d:ld(),type:sg>0?'Pedido':'Pedido anulado',note:o.name,amount:odue(o)})}
 const opaid=o=>(o.pays||[]).reduce((a,p)=>a+p.amount,0),odue=o=>Math.max(0,o.value-opaid(o));
@@ -561,7 +594,7 @@ function delAdv(id,pid){
  o.pays=o.pays.filter(x=>x.id!==pid);const c=ent('c',o.cust);if(o.debt&&c)c.balance+=p.amount;
  db.tx=db.tx.filter(x=>x.ref!==pid);save();closeM();render();toast('Anticipo eliminado');
 }
-function setSt(id,v){const o=db.orders.find(x=>x.id===id);o.status=v;if(v==='Reembolsado'&&o.debt){ordDebt(o,-1);o.debt=false}save();render();toast('Estado actualizado')}
+function setSt(id,v){const o=db.orders.find(x=>x.id===id);o.status=v;if(v==='Reembolsado'&&o.debt){ordDebt(o,-1);o.debt=false}qMsg(o);save();render();toast(v==='Reembolsado'?'Estado actualizado':'Estado actualizado · mensaje listo para enviar')}
 function ordForm(id,dr){
  const o=dr||db.orders.find(x=>x.id===id)||{status:OST[0],debt:true};id=id||'';window._oid=id;window._img=o.img||'';
  const op=(a,v)=>a.map(x=>`<option value="${x.id}" ${x.id===v?'selected':''}>${esc(x.name)}</option>`).join('');
@@ -588,7 +621,7 @@ async function saveO(id){
  if(old&&old.debt&&!same)ordDebt(old,-1);
  let n=o;if(o)Object.assign(o,d);else{n={id:uid(),d:ld(),...d,pays:[]};const a=Math.min(+(($('oa')||{}).value)||0,d.value||1e12);if(a>0){const pid=uid(),mt=$('oam').value,cc=ent('c',d.cust);n.pays=[{id:pid,d:ld(),amount:a,method:mt}];db.tx.push({id:uid(),ref:pid,d:ld(),type:'in',amount:a,cat:'Anticipo bajo pedido',method:mt,note:(cc?cc.name:'')+' · '+d.name});if(cc)cc.hist.push({d:ld(),type:'Anticipo pedido',note:d.name,amount:a})}db.orders.push(n)}
  if(n.debt&&!same)ordDebt(n,1);
- save();closeM();render();toast('Pedido guardado');
+ if(!old||old.status!==n.status)qMsg(n);save();closeM();render();toast('Pedido guardado');
 }
 function delO(id){
  const o=db.orders.find(x=>x.id===id);
@@ -611,7 +644,7 @@ const cusForm=()=>entForm('c'),supForm=()=>entForm('s');
 function entForm(t,id){
  const e=ent(t,id)||{},sp_=t==='s';
  modal(`<h3 class="font-semibold text-lg mb-3">${id?'Editar':'Nuevo'} ${sp_?'proveedor':'cliente'}</h3><div class="space-y-2">
- <input id="en" class="inp" placeholder="Nombre" value="${esc(e.name)}"><input id="ep" class="inp" placeholder="Teléfono" value="${esc(e.phone)}">
+ <input id="en" class="inp" placeholder="Nombre" value="${esc(e.name)}"><input id="ep" class="inp" placeholder="Teléfono con código de país (ej. +58412…)" value="${esc(e.phone)}">
  ${sp_?`<input id="ec" class="inp" placeholder="Empresa" value="${esc(e.company)}"><input id="es" class="inp" placeholder="Productos que suministra" value="${esc(e.supplies)}">`:''}
  ${id?`<label class="mut text-xs">${sp_?'Saldo que les debo':'Saldo que me debe'}</label><input id="eb" type="number" step="0.01" class="inp" value="${e.balance}">`:''}
  <div class="flex gap-2 pt-2">${id?`<button class="btnr" onclick="delE('${t}','${id}')">Eliminar</button>`:''}<button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="saveE('${t}','${id||''}')">Guardar</button></div></div>`);
@@ -729,7 +762,7 @@ function save(){
   for(const k of del){const [c,id]=k.split('|'),{error}=await sb.from('records').delete().eq('col',c).eq('id',id);if(error){last.set(k,'?');fail(error)}}
  });
 }
-async function loadAll(){
+async function loadAll0(){
  COLS.forEach(c=>db[c]=[]);last.clear();
  for(let a=0;;a+=1000){
   const {data,error}=await sb.from('records').select('col,id,data').order('seq').range(a,a+999);
