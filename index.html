@@ -338,7 +338,7 @@ function vLotes(){
  return `<h3 class="font-semibold mt-2">Compras por lotes</h3>`+(db.lotes.slice().reverse().map(o=>{
   const s=ent('s',o.sid)||{},it=landed(o),pend=o.status!=='recibido';
   return `<div class="card"><div class="flex justify-between gap-2"><div><b>${esc(o.name||'Lote')}</b><div class="mut text-xs">${esc(s.name||'—')} · ${o.d}</div><div class="text-xs mt-0.5"><b class="text-slate-200">${units(o)} productos</b> <span class="mut">(${o.items.length} artículo${o.items.length>1?'s':''})${o.envId?' · envío agrupado':''}</span></div></div><span class="shrink-0 h-fit px-2 py-0.5 rounded-lg text-xs font-semibold ${pend?'bg-[#FCEA0D]/10 text-[#FCEA0D]':'bg-[#1AB1E6]/15 text-[#1AB1E6]'}">${pend?'Aún no disponible en tienda':'En tienda'}</span></div>
-  <div class="mt-2 text-sm">${it.map(i=>`<div class="flex justify-between gap-2 py-1 border-b border-[#26343d]/60"><span>${i.qty}× ${esc(i.name)}${bosOf(i).length?` <span class="text-[11px] px-1.5 rounded bg-[#1AB1E6]/15 text-[#1AB1E6]">Bajo pedido: ${bosOf(i).map(a=>esc((ent('c',a.cust)||{}).name||'?')+' ×'+a.qty).join(', ')}</span>`:''}</span><span class="text-right">${m(i.lc)}${i.price>0&&i.lc>0?` <span class="mut text-xs">→ ${m(i.price)} (${((i.price-i.lc)/i.lc*100).toFixed(0)}%)</span>`:''}</span></div>`).join('')}</div>
+  <div class="mt-2 text-sm">${it.map(i=>`<div class="flex justify-between gap-2 py-1 border-b border-[#26343d]/60"><span class="flex items-center gap-2">${i.img?`<img src="${i.img}" class="thumb w-9 h-9 shrink-0" alt="">`:''}<span>${i.qty}× ${esc(i.name)}${bosOf(i).length?` <span class="text-[11px] px-1.5 rounded bg-[#1AB1E6]/15 text-[#1AB1E6]">Bajo pedido: ${bosOf(i).map(a=>esc((ent('c',a.cust)||{}).name||'?')+' ×'+a.qty).join(', ')}</span>`:''}</span></span><span class="text-right">${m(i.lc)}${i.price>0&&i.lc>0?` <span class="mut text-xs">→ ${m(i.price)} (${((i.price-i.lc)/i.lc*100).toFixed(0)}%)</span>`:''}</span></div>`).join('')}</div>
   <div class="flex justify-between gap-2 text-xs mut mt-2"><span>Productos ${m(valOf(o))} · Taxes ${m(o.taxes)} · Envíos ${m(shipTot(o))}</span><b class="text-slate-200 shrink-0">Total ${m(valOf(o)+exTot(o))}</b></div>
   ${pend&&!+((o.ship||{}).int)?'<div class="text-xs text-[#FCEA0D] mt-1">Falta el envío Colombia–Venezuela (último paso). Si va junto con otros lotes, usa «Agrupar envío».</div>':''}
   ${(o.tracks||[]).map(t=>`<div class="text-xs mt-1"><span class="mut">${esc(t.car)} ${esc(t.code)}</span> · <b class="text-[#FCEA0D]">${esc(t.st||'Sin actualizar')}</b></div>`).join('')}
@@ -352,6 +352,7 @@ function drawLF(){const sc=(document.querySelector('#mod .card')||{}).scrollTop|
  <input class="inp my-2" placeholder="Nombre del pedido (ej. Mattel Creations #1234)" value="${esc(LF.name)}" oninput="LF.name=this.value">
  <datalist id="dl">${db.products.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist><b class="text-sm">Productos</b>
  <div class="space-y-2 my-2">${LF.items.map((i,k)=>`<div class="rounded-xl border border-[#223039] p-2"><div class="flex gap-2"><input class="inp" list="dl" placeholder="Producto" value="${esc(i.name)}" oninput="LF.items[${k}].name=this.value"><button class="text-rose-400 px-2" onclick="LF.items.splice(${k},1);drawLF()">✕</button></div>
+ <label class="flex items-center gap-3 mt-2 cursor-pointer">${pic(i,'w-14 h-14')}<span class="btn2 !py-1.5 text-sm flex items-center gap-2">${ic('camera',18)} ${i.img?'Cambiar foto':'Agregar foto'}</span><input type="file" accept="image/*" class="hidden" onchange="pickLI(${k},this)"></label>
  <div class="grid grid-cols-3 gap-2 mt-2">${lb('Cantidad',`<input type="number" class="inp" value="${i.qty}" oninput="setI(${k},'qty',this.value)">`)}${lb('Costo unitario',`<input type="number" class="inp" value="${i.cost||''}" oninput="setI(${k},'cost',this.value)">`)}${lb('Precio de venta',`<input type="number" class="inp" value="${i.price||''}" oninput="setI(${k},'price',this.value)">`)}</div><div id="lr${k}" class="text-xs text-[#1AB1E6] mt-1"></div>
  <label class="flex items-center gap-2 text-sm mt-2"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${i.bo?'checked':''} onchange="togBO(${k},this.checked)"> Es bajo pedido (lo encargaron uno o varios clientes)</label>
  ${i.bo?`<div class="mt-2 space-y-2">${(i.bos||[]).map((a,j)=>`<div class="rounded-lg bg-[#10171c] p-2"><div class="flex gap-2"><select class="inp" onchange="LF.items[${k}].bos[${j}].cust=this.value"><option value="">Elige el cliente</option>${db.customers.map(c=>`<option value="${c.id}" ${c.id===a.cust?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button class="btn2 !px-3" onclick="quickCustL(${k},${j})">+</button><button class="text-rose-400 px-1" onclick="LF.items[${k}].bos.splice(${j},1);if(!LF.items[${k}].bos.length)LF.items[${k}].bo=false;drawLF()">✕</button></div><div class="flex items-center gap-4 mt-2"><label class="flex items-center gap-2 text-xs mut">Cantidad<input type="number" min="1" class="inp !w-20 !py-1.5" value="${a.qty}" oninput="LF.items[${k}].bos[${j}].qty=+this.value||0"></label><label class="flex items-center gap-2 text-xs"><input type="checkbox" class="w-4 h-4 accent-[#F7501B]" ${a.odebt!==false?'checked':''} onchange="LF.items[${k}].bos[${j}].odebt=this.checked"> Lo debe</label></div></div>`).join('')}
@@ -365,16 +366,22 @@ function drawLF(){const sc=(document.querySelector('#mod .card')||{}).scrollTop|
  <div id="lsum" class="card mt-3 text-sm"></div>
  <div class="flex gap-2 pt-3"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="saveLF()">Guardar lote</button></div>`);sumLF();{const e=document.querySelector('#mod .card');if(e)e.scrollTop=sc}
 }
+function pickLI(k,inp){
+ const f=inp.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{const im=new Image();im.onload=()=>{const z=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*z;c.height=im.height*z;c.getContext('2d').drawImage(im,0,0,c.width,c.height);LF.items[k].img=c.toDataURL('image/jpeg',.8);drawLF()};im.src=r.result};
+ r.readAsDataURL(f);
+}
 function setI(k,f,v){LF.items[k][f]=+v||0;sumLF()}
 function sumLF(){
  const it=landed(LF),v=valOf(LF),ex=exTot(LF),debt=Math.max(0,v+(+LF.taxes||0)-(+LF.paid||0));
  it.forEach((i,k)=>{const e=$('lr'+k);if(e)e.textContent='Costo final: '+m(i.lc)+' c/u'+(i.price>0&&i.lc>0?` · ganancia ${((i.price-i.lc)/i.lc*100).toFixed(1)}% (${m(i.price-i.lc)} por unidad)`:'')});
  $('lsum').innerHTML=`<div class="flex justify-between"><span class="mut">Total de productos</span><b>${units(LF)} unidades</b></div><div class="flex justify-between"><span class="mut">Valor de los productos</span><b>${m(v)}</b></div><div class="flex justify-between"><span class="mut">Taxes y envíos a repartir</span><b>${m(ex)}</b></div><div class="flex justify-between text-base mt-1"><span>Total del lote</span><b class="text-[#FCEA0D]">${m(v+ex)}</b></div><div class="flex justify-between"><span class="mut">Deuda con el proveedor</span><b class="text-rose-400">${m(debt)}</b></div>`;
 }
-function saveLF(){
+async function saveLF(){
  const its=LF.items.filter(i=>String(i.name).trim()&&i.qty>0);if(!its.length)return toast('Agrega al menos un producto');
  for(const i of its){const b=i.bo?(i.bos||[]):[];if(b.some(a=>!a.cust))return toast('Elige el cliente de: '+i.name);if(b.reduce((x,a)=>x+(+a.qty||0),0)>i.qty)return toast('Las unidades bajo pedido superan la cantidad de: '+i.name)}
  LF.items=its.map(i=>{const b=(i.bo?(i.bos||[]):[]).filter(a=>a.cust&&a.qty>0),o={...i,name:String(i.name).trim(),bos:b,bo:b.length>0};delete o.cust;delete o.bq;delete o.odebt;return o});
+ for(const i of LF.items){if(i.img&&i.img.startsWith('data:')){toast('Subiendo fotos…');i.img=(await upImg(i.img))||''}}
  const old=LF.id?db.lotes.find(x=>x.id===LF.id):null,s=ent('s',LF.sid),id=LF.id||uid();LF.id=id;
  LF.debt=Math.max(0,valOf(LF)+(+LF.taxes||0)-(+LF.paid||0));
  if(s){s.balance=Math.max(0,s.balance+LF.debt-(old?old.debt||0:0));s.hist.push({d:ld(),type:old?'Lote editado':'Compra por lote',amount:valOf(LF)+(+LF.taxes||0),note:(LF.name||'')+' · pagado '+m(LF.paid)})}
@@ -391,8 +398,8 @@ function syncOrders(L){
   bosOf(i).forEach(a=>{
    if(!a.cust||!(a.qty>0))return;keep.add(a.aid);
    const q=a.qty,d={name:(q>1?q+'× ':'')+i.name,cust:a.cust,sid:L.sid,value:Math.round(i.price*q)||0,cost:Math.round((li.lc||i.cost)*q),debt:a.odebt!==false,lid:L.id,iid:i.id,aid:a.aid},o=db.orders.find(x=>x.lid===L.id&&(x.aid||x.iid)===a.aid);
-   if(o){const same=o.debt&&d.debt&&o.cust===d.cust&&o.value===d.value;if(o.debt&&!same)ordDebt(o,-1);Object.assign(o,d);if(o.debt&&!same)ordDebt(o,1)}
-   else{const n={id:uid(),d:ld(),status:L.status==='recibido'?'Llegó a Venezuela':'Con el proveedor',note:'Lote: '+(L.name||''),img:'',...d};db.orders.push(n);qMsg(n);
+   if(o){const same=o.debt&&d.debt&&o.cust===d.cust&&o.value===d.value;if(o.debt&&!same)ordDebt(o,-1);Object.assign(o,d);if(!o.img&&i.img)o.img=i.img;if(o.debt&&!same)ordDebt(o,1)}
+   else{const n={id:uid(),d:ld(),status:L.status==='recibido'?'Llegó a Venezuela':'Con el proveedor',note:'Lote: '+(L.name||''),img:i.img||'',...d};db.orders.push(n);qMsg(n);
     if(n.debt)ordDebt(n,1);else{const c=ent('c',n.cust);if(c)c.hist.push({d:ld(),type:'Pedido (sin deuda)',amount:n.value,note:n.name})}}
   });
  });
@@ -405,7 +412,7 @@ function saveQL(k,j){const n=$('qn').value.trim();if(!n)return toast('Escribe el
 function recvLote(id){
  const o=db.lotes.find(x=>x.id===id);if(!confirm('¿Marcar como recibido en tienda? Los productos se sumarán al inventario con su costo final.'))return;
  landed(o).forEach(i=>{const q=i.qty-bqOf(i);if(q<=0)return;const p=findP(i.name),c=Math.round(i.lc);
-  if(p){p.stock+=q;p.cost=c;if(i.price>0)p.price=i.price}else db.products.push({id:uid(),name:i.name,sku:'',cost:c,price:i.price||0,stock:q,cat:'',cats:[],img:''})});
+  if(p){p.stock+=q;p.cost=c;if(i.price>0)p.price=i.price;if(i.img&&!p.img)p.img=i.img}else db.products.push({id:uid(),name:i.name,sku:'',cost:c,price:i.price||0,stock:q,cat:'',cats:[],img:i.img||''})});
  o.status='recibido';o.rd=ld();db.orders.filter(x=>x.lid===o.id&&!['Reembolsado','Enviado al cliente'].includes(x.status)).forEach(x=>{x.status='Llegó a Venezuela';qMsg(x)});save();render();toast('Lote recibido: inventario actualizado');
 }
 function delLote(id){
