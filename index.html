@@ -81,8 +81,8 @@ body{background:radial-gradient(900px 500px at 88% -10%,#F7501B1f,transparent),r
 /* === CONFIGURACIÓN DE LA NUBE (Supabase): pega aquí tus dos datos === */
 const SUPABASE_URL='https://wwzkhfqfqucfeknvvkzz.supabase.co',SUPABASE_KEY='sb_publishable_5X1CZs8xPno6posImwHRWQ_6felfdEy';
 const LOGO=document.getElementById('lg').src;document.querySelectorAll('[data-logo]').forEach(i=>i.src=LOGO);{const l=document.createElement('link');l.rel='icon';l.href=LOGO;document.head.appendChild(l)}
-const LOW=0,COLS=['envios','debts','lotes','products','sales','tx','customers','suppliers','purchases','orders','config'];let sb,subscribed=false;
-let db={products:[],sales:[],tx:[],customers:[],suppliers:[],purchases:[],orders:[],config:[],lotes:[],debts:[],envios:[]};
+const LOW=0,COLS=['despachos','envios','debts','lotes','products','sales','tx','customers','suppliers','purchases','orders','config'];let sb,subscribed=false;
+let db={products:[],sales:[],tx:[],customers:[],suppliers:[],purchases:[],orders:[],config:[],lotes:[],debts:[],envios:[],despachos:[]};
 const $=id=>document.getElementById(id);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const m=n=>'$'+Math.round(+n||0).toLocaleString('es-CO');
@@ -338,13 +338,14 @@ function vLotes(){
  return `<h3 class="font-semibold mt-2">Compras por lotes</h3>`+(db.lotes.slice().reverse().map(o=>{
   const s=ent('s',o.sid)||{},it=landed(o),pend=o.status!=='recibido';
   return `<div class="card"><div class="flex justify-between gap-2"><div><b>${esc(o.name||'Lote')}</b><div class="mut text-xs">${esc(s.name||'—')} · ${o.d}</div><div class="text-xs mt-0.5"><b class="text-slate-200">${units(o)} productos</b> <span class="mut">(${o.items.length} artículo${o.items.length>1?'s':''})${o.envId?' · envío agrupado':''}</span></div></div><span class="shrink-0 h-fit px-2 py-0.5 rounded-lg text-xs font-semibold ${pend?'bg-[#FCEA0D]/10 text-[#FCEA0D]':'bg-[#1AB1E6]/15 text-[#1AB1E6]'}">${pend?'Aún no disponible en tienda':'En tienda'}</span></div>
-  <div class="mt-2 text-sm">${it.map(i=>`<div class="flex justify-between gap-2 py-1 border-b border-[#26343d]/60"><span>${i.qty}× ${esc(i.name)}${i.bo?` <span class="text-[11px] px-1.5 rounded bg-[#1AB1E6]/15 text-[#1AB1E6]">Bajo pedido${bqOf(i)<i.qty?' '+bqOf(i)+' de '+i.qty:''} · ${esc((ent('c',i.cust)||{}).name||'')}</span>`:''}</span><span class="text-right">${m(i.lc)}${i.price>0&&i.lc>0?` <span class="mut text-xs">→ ${m(i.price)} (${((i.price-i.lc)/i.lc*100).toFixed(0)}%)</span>`:''}</span></div>`).join('')}</div>
+  <div class="mt-2 text-sm">${it.map(i=>`<div class="flex justify-between gap-2 py-1 border-b border-[#26343d]/60"><span>${i.qty}× ${esc(i.name)}${bosOf(i).length?` <span class="text-[11px] px-1.5 rounded bg-[#1AB1E6]/15 text-[#1AB1E6]">Bajo pedido: ${bosOf(i).map(a=>esc((ent('c',a.cust)||{}).name||'?')+' ×'+a.qty).join(', ')}</span>`:''}</span><span class="text-right">${m(i.lc)}${i.price>0&&i.lc>0?` <span class="mut text-xs">→ ${m(i.price)} (${((i.price-i.lc)/i.lc*100).toFixed(0)}%)</span>`:''}</span></div>`).join('')}</div>
   <div class="flex justify-between gap-2 text-xs mut mt-2"><span>Productos ${m(valOf(o))} · Taxes ${m(o.taxes)} · Envíos ${m(shipTot(o))}</span><b class="text-slate-200 shrink-0">Total ${m(valOf(o)+exTot(o))}</b></div>
   ${pend&&!+((o.ship||{}).int)?'<div class="text-xs text-[#FCEA0D] mt-1">Falta el envío Colombia–Venezuela (último paso). Si va junto con otros lotes, usa «Agrupar envío».</div>':''}
-  <div class="flex justify-end gap-4 mt-3 text-xs">${pend?`<button class="text-[#FCEA0D]" onclick="recvLote('${o.id}')">Marcar recibido en tienda</button>`:''}<button class="text-[#1AB1E6]" onclick="loteForm('','${o.id}')">Editar</button><button class="text-rose-400" onclick="delLote('${o.id}')">Eliminar</button></div></div>`}).join('')||'<p class="mut text-sm py-3">Aún no hay compras por lotes.</p>');
+  ${(o.tracks||[]).map(t=>`<div class="text-xs mt-1"><span class="mut">${esc(t.car)} ${esc(t.code)}</span> · <b class="text-[#FCEA0D]">${esc(t.st||'Sin actualizar')}</b></div>`).join('')}
+  <div class="flex justify-end gap-4 mt-3 text-xs"><button class="text-[#1AB1E6]" onclick="trkForm('${o.id}')">Tracking${(o.tracks||[]).length?' ('+o.tracks.length+')':''}</button>${pend?`<button class="text-[#FCEA0D]" onclick="recvLote('${o.id}')">Marcar recibido en tienda</button>`:''}<button class="text-[#1AB1E6]" onclick="loteForm('','${o.id}')">Editar</button><button class="text-rose-400" onclick="delLote('${o.id}')">Eliminar</button></div></div>`}).join('')||'<p class="mut text-sm py-3">Aún no hay compras por lotes.</p>');
 }
 let LF=null;
-function loteForm(sid,id){const o=id?db.lotes.find(x=>x.id===id):null;LF=o?JSON.parse(JSON.stringify(o)):{id:'',sid,name:'',d:ld(),items:[{id:uid(),name:'',qty:1,cost:0,price:0}],taxes:0,ship:{usa:0,nac:0,int:0},mode:'igual',paid:0,status:'pendiente'};LF.items.forEach(i=>{i.id=i.id||uid()});drawLF()}
+function loteForm(sid,id){const o=id?db.lotes.find(x=>x.id===id):null;LF=o?JSON.parse(JSON.stringify(o)):{id:'',sid,name:'',d:ld(),items:[{id:uid(),name:'',qty:1,cost:0,price:0}],taxes:0,ship:{usa:0,nac:0,int:0},mode:'igual',paid:0,status:'pendiente'};LF.items.forEach(i=>{i.id=i.id||uid();if(!i.bos){i.bos=bosOf(i);i.bo=i.bos.length>0}});drawLF()}
 function drawLF(){const sc=(document.querySelector('#mod .card')||{}).scrollTop||0;
  const s=ent('s',LF.sid)||{},lb=(t,h)=>`<label class="block"><span class="mut text-[11px]">${t}</span>${h}</label>`;
  modal(`<h3 class="font-semibold text-lg">${LF.id?'Editar':'Nuevo'} lote · ${esc(s.name)}</h3>
@@ -352,10 +353,10 @@ function drawLF(){const sc=(document.querySelector('#mod .card')||{}).scrollTop|
  <datalist id="dl">${db.products.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist><b class="text-sm">Productos</b>
  <div class="space-y-2 my-2">${LF.items.map((i,k)=>`<div class="rounded-xl border border-[#223039] p-2"><div class="flex gap-2"><input class="inp" list="dl" placeholder="Producto" value="${esc(i.name)}" oninput="LF.items[${k}].name=this.value"><button class="text-rose-400 px-2" onclick="LF.items.splice(${k},1);drawLF()">✕</button></div>
  <div class="grid grid-cols-3 gap-2 mt-2">${lb('Cantidad',`<input type="number" class="inp" value="${i.qty}" oninput="setI(${k},'qty',this.value)">`)}${lb('Costo unitario',`<input type="number" class="inp" value="${i.cost||''}" oninput="setI(${k},'cost',this.value)">`)}${lb('Precio de venta',`<input type="number" class="inp" value="${i.price||''}" oninput="setI(${k},'price',this.value)">`)}</div><div id="lr${k}" class="text-xs text-[#1AB1E6] mt-1"></div>
- <label class="flex items-center gap-2 text-sm mt-2"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${i.bo?'checked':''} onchange="LF.items[${k}].bo=this.checked;if(this.checked&&!LF.items[${k}].bq)LF.items[${k}].bq=1;drawLF()"> Es bajo pedido (lo encargó un cliente)</label>
- ${i.bo?`<div class="flex gap-2 mt-2"><select class="inp" onchange="LF.items[${k}].cust=this.value"><option value="">Elige el cliente</option>${db.customers.map(c=>`<option value="${c.id}" ${c.id===i.cust?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button class="btn2 !px-3" onclick="quickCustL(${k})">+</button></div>
- <label class="block mt-2"><span class="mut text-[11px]">Unidades bajo pedido (del total de ${i.qty})</span><input type="number" min="1" max="${i.qty}" class="inp" value="${bqOf(i)}" oninput="LF.items[${k}].bq=+this.value||0"></label>
- <label class="flex items-center gap-2 text-sm mt-2"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${i.odebt!==false?'checked':''} onchange="LF.items[${k}].odebt=this.checked"> El cliente lo debe (sumar a su deuda)</label><p class="text-[11px] mut mt-1">Se anota en Bajo pedido con el precio de venta × esas unidades. Las demás unidades van al inventario al recibir el lote.</p>`:''}</div>`).join('')}</div>
+ <label class="flex items-center gap-2 text-sm mt-2"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${i.bo?'checked':''} onchange="togBO(${k},this.checked)"> Es bajo pedido (lo encargaron uno o varios clientes)</label>
+ ${i.bo?`<div class="mt-2 space-y-2">${(i.bos||[]).map((a,j)=>`<div class="rounded-lg bg-[#10171c] p-2"><div class="flex gap-2"><select class="inp" onchange="LF.items[${k}].bos[${j}].cust=this.value"><option value="">Elige el cliente</option>${db.customers.map(c=>`<option value="${c.id}" ${c.id===a.cust?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button class="btn2 !px-3" onclick="quickCustL(${k},${j})">+</button><button class="text-rose-400 px-1" onclick="LF.items[${k}].bos.splice(${j},1);if(!LF.items[${k}].bos.length)LF.items[${k}].bo=false;drawLF()">✕</button></div><div class="flex items-center gap-4 mt-2"><label class="flex items-center gap-2 text-xs mut">Cantidad<input type="number" min="1" class="inp !w-20 !py-1.5" value="${a.qty}" oninput="LF.items[${k}].bos[${j}].qty=+this.value||0"></label><label class="flex items-center gap-2 text-xs"><input type="checkbox" class="w-4 h-4 accent-[#F7501B]" ${a.odebt!==false?'checked':''} onchange="LF.items[${k}].bos[${j}].odebt=this.checked"> Lo debe</label></div></div>`).join('')}
+ <button class="btn2 w-full !py-1.5 text-sm" onclick="LF.items[${k}].bos.push({aid:uid(),cust:'',qty:1,odebt:true});drawLF()">+ Agregar otro cliente</button>
+ <p class="text-[11px] mut">Bajo pedido: ${(i.bos||[]).reduce((a,x)=>a+(+x.qty||0),0)} de ${i.qty} unidades. Las demás van al inventario al recibir el lote. Cada cliente se anota en Bajo pedido con el precio de venta × su cantidad.</p></div>`:''}</div>`).join('')}</div>
  <button class="btn2 w-full" onclick="LF.items.push({id:uid(),name:'',qty:1,cost:0,price:0});drawLF()">+ Agregar producto</button>
  <b class="text-sm block mt-4">Taxes y envíos (se reparten entre los productos)</b>
  <div class="space-y-2 mt-2">${lb('Taxes (impuestos)',`<input type="number" class="inp" value="${LF.taxes||''}" oninput="LF.taxes=+this.value||0;sumLF()">`)}${SH.map(([k,t])=>k==='int'&&LF.envId?lb(t+' (repartido desde un envío agrupado)',`<input class="inp opacity-60" disabled value="${LF.ship.int||0}">`):lb(t,`<input type="number" class="inp" value="${LF.ship[k]||''}" oninput="LF.ship.${k}=+this.value||0;sumLF()">`)).join('')}
@@ -372,8 +373,8 @@ function sumLF(){
 }
 function saveLF(){
  const its=LF.items.filter(i=>String(i.name).trim()&&i.qty>0);if(!its.length)return toast('Agrega al menos un producto');
- const bad=its.find(i=>i.bo&&!i.cust);if(bad)return toast('Elige el cliente de: '+bad.name);
- LF.items=its.map(i=>({...i,name:String(i.name).trim(),bq:bqOf(i)}));
+ for(const i of its){const b=i.bo?(i.bos||[]):[];if(b.some(a=>!a.cust))return toast('Elige el cliente de: '+i.name);if(b.reduce((x,a)=>x+(+a.qty||0),0)>i.qty)return toast('Las unidades bajo pedido superan la cantidad de: '+i.name)}
+ LF.items=its.map(i=>{const b=(i.bo?(i.bos||[]):[]).filter(a=>a.cust&&a.qty>0),o={...i,name:String(i.name).trim(),bos:b,bo:b.length>0};delete o.cust;delete o.bq;delete o.odebt;return o});
  const old=LF.id?db.lotes.find(x=>x.id===LF.id):null,s=ent('s',LF.sid),id=LF.id||uid();LF.id=id;
  LF.debt=Math.max(0,valOf(LF)+(+LF.taxes||0)-(+LF.paid||0));
  if(s){s.balance=Math.max(0,s.balance+LF.debt-(old?old.debt||0:0));s.hist.push({d:ld(),type:old?'Lote editado':'Compra por lote',amount:valOf(LF)+(+LF.taxes||0),note:(LF.name||'')+' · pagado '+m(LF.paid)})}
@@ -382,20 +383,24 @@ function saveLF(){
  if(old){Object.assign(old,LF);if(old.status==='recibido')landed(old).forEach(i=>{if(i.qty-bqOf(i)<=0)return;const p=findP(i.name);if(p)p.cost=Math.round(i.lc)})}else db.lotes.push(LF);
  syncOrders(old||LF);if(LF.envId){const e=db.envios.find(x=>x.id===LF.envId);if(e)applyEnv(e)}save();closeM();render();toast('Lote guardado');
 }
-const bqOf=i=>i.bo?Math.max(1,Math.min(i.qty,i.bq===undefined?i.qty:(+i.bq||1))):0;
+const bosOf=i=>i.bos||((i.bo&&i.cust)?[{aid:i.id,cust:i.cust,qty:i.bq===undefined?i.qty:(+i.bq||1),odebt:i.odebt}]:[]),bqOf=i=>Math.min(+i.qty||0,bosOf(i).reduce((a,x)=>a+(+x.qty||0),0));
 function syncOrders(L){
  const keep=new Set(),LC=landed(L);
  L.items.forEach(i=>{
-  if(!i.bo||!i.cust)return;keep.add(i.id);
-  const bq=bqOf(i),d={name:(bq>1?bq+'× ':'')+i.name,cust:i.cust,sid:L.sid,value:Math.round(i.price*bq)||0,cost:Math.round(((LC.find(x=>x.id===i.id)||i).lc||i.cost)*bq),debt:i.odebt!==false,lid:L.id,iid:i.id},o=db.orders.find(x=>x.lid===L.id&&x.iid===i.id);
-  if(o){const same=o.debt&&d.debt&&o.cust===d.cust&&o.value===d.value;if(o.debt&&!same)ordDebt(o,-1);Object.assign(o,d);if(o.debt&&!same)ordDebt(o,1)}
-  else{const n={id:uid(),d:ld(),status:L.status==='recibido'?'Llegó a Venezuela':'Con el proveedor',note:'Lote: '+(L.name||''),img:'',...d};db.orders.push(n);qMsg(n);
-   if(n.debt)ordDebt(n,1);else{const c=ent('c',n.cust);if(c)c.hist.push({d:ld(),type:'Pedido (sin deuda)',amount:n.value,note:n.name})}}
+  const li=LC.find(x=>x.id===i.id)||i;
+  bosOf(i).forEach(a=>{
+   if(!a.cust||!(a.qty>0))return;keep.add(a.aid);
+   const q=a.qty,d={name:(q>1?q+'× ':'')+i.name,cust:a.cust,sid:L.sid,value:Math.round(i.price*q)||0,cost:Math.round((li.lc||i.cost)*q),debt:a.odebt!==false,lid:L.id,iid:i.id,aid:a.aid},o=db.orders.find(x=>x.lid===L.id&&(x.aid||x.iid)===a.aid);
+   if(o){const same=o.debt&&d.debt&&o.cust===d.cust&&o.value===d.value;if(o.debt&&!same)ordDebt(o,-1);Object.assign(o,d);if(o.debt&&!same)ordDebt(o,1)}
+   else{const n={id:uid(),d:ld(),status:L.status==='recibido'?'Llegó a Venezuela':'Con el proveedor',note:'Lote: '+(L.name||''),img:'',...d};db.orders.push(n);qMsg(n);
+    if(n.debt)ordDebt(n,1);else{const c=ent('c',n.cust);if(c)c.hist.push({d:ld(),type:'Pedido (sin deuda)',amount:n.value,note:n.name})}}
+  });
  });
- db.orders.filter(x=>x.lid===L.id&&!keep.has(x.iid)).forEach(o=>{if(o.debt)ordDebt(o,-1);db.orders=db.orders.filter(x=>x.id!==o.id)});
+ db.orders.filter(x=>x.lid===L.id&&!keep.has(x.aid||x.iid)).forEach(o=>{if(o.debt)ordDebt(o,-1);db.orders=db.orders.filter(x=>x.id!==o.id)});
 }
-function quickCustL(k){modal(`<h3 class="font-semibold text-lg mb-3">Nuevo cliente</h3><div class="space-y-2"><input id="qn" class="inp" placeholder="Nombre"><input id="qp" class="inp" placeholder="Teléfono"><div class="flex gap-2"><button class="btn2 flex-1" onclick="drawLF()">Cancelar</button><button class="btn flex-1" onclick="saveQL(${k})">Guardar y usar</button></div></div>`)}
-function saveQL(k){const n=$('qn').value.trim();if(!n)return toast('Escribe el nombre');const c={id:uid(),name:n,phone:$('qp').value.trim(),balance:0,hist:[]};db.customers.push(c);LF.items[k].cust=c.id;save();drawLF();toast('Cliente agregado')}
+function togBO(k,on){const i=LF.items[k];i.bo=on;if(on&&!(i.bos&&i.bos.length))i.bos=[{aid:uid(),cust:'',qty:1,odebt:true}];if(!on)i.bos=[];drawLF()}
+function quickCustL(k,j){modal(`<h3 class="font-semibold text-lg mb-3">Nuevo cliente</h3><div class="space-y-2"><input id="qn" class="inp" placeholder="Nombre"><input id="qp" class="inp" placeholder="Teléfono con código de país"><div class="flex gap-2"><button class="btn2 flex-1" onclick="drawLF()">Cancelar</button><button class="btn flex-1" onclick="saveQL(${k},${j})">Guardar y usar</button></div></div>`)}
+function saveQL(k,j){const n=$('qn').value.trim();if(!n)return toast('Escribe el nombre');const c={id:uid(),name:n,phone:$('qp').value.trim(),balance:0,hist:[]};db.customers.push(c);LF.items[k].bos[j].cust=c.id;save();drawLF();toast('Cliente agregado')}
 
 function recvLote(id){
  const o=db.lotes.find(x=>x.id===id);if(!confirm('¿Marcar como recibido en tienda? Los productos se sumarán al inventario con su costo final.'))return;
@@ -416,7 +421,7 @@ let fiado=false,ini=0;
 const isF=s=>s.fiado===true,spaid=s=>(s.pays||[]).reduce((a,p)=>a+p.amount,0),spend=s=>isF(s)&&!s.ret?Math.max(0,s.total-spaid(s)):0;
 const fdl=s=>10-Math.floor((Date.now()-new Date(s.d+'T00:00:00'))/864e5);
 const fdue=s=>{const d=new Date(s.d+'T00:00:00');d.setDate(d.getDate()+10);return d.toLocaleDateString('es-CO')};
-const vCus=()=>vCus0()+vFiados();
+const vCus=()=>vCus0()+vFiados()+vDesp();
 function applyToSales(cid,a,mt){db.sales.filter(s=>s.cust===cid&&isF(s)&&spend(s)>0).sort((x,y)=>x.t-y.t).forEach(s=>{if(a<=0)return;const k=Math.min(a,spend(s));(s.pays=s.pays||[]).push({id:uid(),d:ld(),amount:k,method:mt});a-=k})}
 function vFiados(){
  return `<h3 class="font-semibold mt-2">Ventas fiadas (plazo de 10 días)</h3>`+(db.sales.filter(isF).slice().reverse().map(s=>{
@@ -517,7 +522,7 @@ function pnHtml(){
 }
 function buildMsg(cid){
  const c=ent('c',cid)||{},gr={};(pnGroups()[cid]||[]).forEach(o=>{(gr[o.status]=gr[o.status]||[]).push(o.name)});
- return `Hola ${c.name||''}, te escribimos de Cheetah Wheels.\n\n_Este es un mensaje automático de actualización de tu pedido._\n\n`+Object.entries(gr).map(([st,ns])=>`*${ST_MSG[st]||st}*\n`+ns.map(n=>'• '+n).join('\n')).join('\n\n')+`\n\nTe seguiremos avisando. ¡Gracias por confiar en nosotros!`;
+ return `Hola ${c.name||''}, te escribimos de Cheetah Wheels.\n\n_Este es un mensaje automático de actualización de tu pedido._\n\n`+Object.entries(gr).map(([st,ns])=>`*${ST_MSG[st]||st}*\n`+ns.map(n=>'• '+n).join('\n')).join('\n\n')+trkLines(cid)+`\n\nTe seguiremos avisando. ¡Gracias por confiar en nosotros!`;
 }
 function pnView(cid){
  const c=ent('c',cid)||{};
@@ -580,6 +585,69 @@ function delEnv(id){
  e.lotes.forEach(x=>{const l=db.lotes.find(y=>y.id===x);if(l){delete l.envId;l.ship=l.ship||{};l.ship.int=0;shipChanged(l)}});
  db.envios=db.envios.filter(x=>x.id!==id);save();render();toast('Envío eliminado');
 }
+
+/* ---------- TRACKING Y ENVÍOS A CLIENTES ---------- */
+const CARR={'Coordinadora':'https://www.coordinadora.com/','Interrapidísimo':'https://www.interrapidisimo.com/','Servientrega':'https://www.servientrega.com/','DHL':'https://www.dhl.com/global-en/home/tracking/tracking-express.html?submit=1&tracking-id={n}','FedEx':'https://www.fedex.com/fedextrack/?trknbr={n}','UPS':'https://www.ups.com/track?tracknum={n}','MRW':'https://www.mrw.com.ve/','ZOOM':'https://zoom.red/','rastreatupaquete.com':'https://rastreatupaquete.com/'};
+const CARR_LOTE=['Coordinadora','Interrapidísimo','Servientrega','DHL','FedEx','UPS','MRW','rastreatupaquete.com'],CARR_CLI=['ZOOM','MRW'],DST=['Preparando envío','Entregado a la agencia','En tránsito','En oficina de destino','Entregado al cliente'];
+const trkUrl=(car,code)=>(CARR[car]||CARR['rastreatupaquete.com']).replace('{n}',encodeURIComponent(code));
+function trackOpen(car,code){const u=trkUrl(car,code);try{navigator.clipboard.writeText(code)}catch(e){}window.open(u,'_blank');toast(u.includes(encodeURIComponent(code))?'Abriendo el rastreo':'Guía copiada: pégala en la página de '+car)}
+function trkForm(id){
+ const l=db.lotes.find(x=>x.id===id);
+ modal(`<h3 class="font-semibold text-lg mb-2">Tracking · ${esc(l.name||'Lote')}</h3>${(l.tracks||[]).map(t=>`<div class="rounded-xl border border-[#223039] p-2 mb-2"><div class="flex justify-between gap-2"><div><b>${esc(t.car)}</b> <span class="mut text-xs">${esc(t.note||'')}</span><div class="text-sm break-all">${esc(t.code)}</div></div><button class="text-rose-400 text-xs" onclick="trkDel('${id}','${t.id}')">Eliminar</button></div>
+ <div class="text-xs mt-1">Estado actual: <b class="text-[#FCEA0D]">${esc(t.st||'Sin actualizar')}</b>${t.upd?` <span class="mut">(${t.upd})</span>`:''}</div>
+ <div class="flex gap-4 mt-2 text-xs"><button class="text-[#1AB1E6]" onclick="trackOpen('${esc(t.car)}','${esc(t.code)}')">Rastrear</button><button class="text-[#FCEA0D]" onclick="trkSt('${id}','${t.id}')">Actualizar estado</button></div></div>`).join('')||'<p class="mut text-sm mb-2">Aún no hay guías en este lote.</p>'}
+ <b class="text-sm block mt-3">Agregar guía</b><div class="space-y-2 mt-2"><select id="tcar" class="inp">${opts(CARR_LOTE)}</select><input id="tcode" class="inp" placeholder="Número de guía / tracking"><input id="tnote" class="inp" placeholder="Tramo (ej. Casillero → Colombia)">
+ <div class="flex gap-2"><button class="btn2 flex-1" onclick="closeM()">Cerrar</button><button class="btn flex-1" onclick="trkAdd('${id}')">Agregar</button></div></div>`);
+}
+function trkAdd(id){const l=db.lotes.find(x=>x.id===id),c=$('tcode').value.trim();if(!c)return toast('Escribe el número de guía');(l.tracks=l.tracks||[]).push({id:uid(),car:$('tcar').value,code:c,note:$('tnote').value.trim(),st:'',upd:''});save();render();trkForm(id)}
+function trkDel(id,tid){const l=db.lotes.find(x=>x.id===id);l.tracks=l.tracks.filter(x=>x.id!==tid);save();render();trkForm(id)}
+function trkSt(lid,tid){const t=db.lotes.find(x=>x.id===lid).tracks.find(x=>x.id===tid);modal(`<h3 class="font-semibold text-lg">Estado actual de la guía</h3><p class="mut text-xs mb-2">${esc(t.car)} · ${esc(t.code)}</p><input id="tst" class="inp" placeholder="Ej. En tránsito hacia Colombia" value="${esc(t.st||'')}"><p class="text-[11px] mut mt-1">Copia aquí lo que te muestra el rastreo de la empresa.</p><div class="flex gap-2 pt-3"><button class="btn2 flex-1" onclick="trkForm('${lid}')">Cancelar</button><button class="btn flex-1" onclick="trkSaveSt('${lid}','${tid}')">Guardar</button></div>`)}
+function trkSaveSt(lid,tid){const t=db.lotes.find(x=>x.id===lid).tracks.find(x=>x.id===tid);t.st=$('tst').value.trim();t.upd=ld();save();render();trkForm(lid)}
+function trkLines(cid){
+ const os=(pnGroups()[cid]||[]).filter(o=>o.status==='Enviado al cliente');
+ return db.despachos.filter(d=>d.cust===cid&&d.items.some(i=>os.some(o=>o.id===i.oid))).map(d=>`\n\nEnvío por *${d.car}* · Guía: *${d.code}*\nRastréalo en: ${trkUrl(d.car,d.code)}`).join('');
+}
+function vDesp(){
+ return `<div class="flex items-center justify-between mt-2"><h3 class="font-semibold">Envíos a clientes (ZOOM / MRW)</h3><button class="btn !py-1.5 !px-3 text-sm" onclick="despForm('')">+ Envío</button></div>`+(db.despachos.slice().reverse().map(d=>{
+  const c=ent('c',d.cust)||{},k=DST.indexOf(d.st);
+  return `<div class="card"><div class="flex justify-between gap-2"><div><b>${esc(c.name||'—')}</b><div class="mut text-xs">${esc(d.car)} · Guía <span class="text-slate-200">${esc(d.code)}</span> · ${d.d}</div></div><span class="shrink-0 h-fit px-2 py-0.5 rounded-lg text-xs font-semibold ${k===DST.length-1?'bg-[#1AB1E6]/15 text-[#1AB1E6]':'bg-[#FCEA0D]/10 text-[#FCEA0D]'}">${esc(d.st)}</span></div>
+  <div class="flex items-center gap-1 mt-3">${DST.map((s,i)=>`<div class="flex-1 h-1.5 rounded-full" style="background:${i<=k?'#1AB1E6':'#10171c'}"></div>`).join('')}</div>
+  <div class="text-xs mt-2">${d.items.map(i=>'• '+esc(i.name)).join('<br>')}</div>
+  <div class="mt-2 text-[11px] mut">${d.hist.slice().reverse().map(h=>`${h.d} · ${esc(h.st)}`).join('<br>')}</div>
+  <div class="flex justify-end gap-4 mt-3 text-xs"><button class="text-[#1AB1E6]" onclick="trackOpen('${esc(d.car)}','${esc(d.code)}')">Rastrear</button><button class="text-[#FCEA0D]" onclick="despSt('${d.id}')">Actualizar estado</button><button class="text-[#1AB1E6]" onclick="despForm('','${d.id}')">Editar</button><button class="text-rose-400" onclick="delDesp('${d.id}')">Eliminar</button></div></div>`}).join('')||'<p class="mut text-sm py-3">Aún no hay envíos a clientes.</p>');
+}
+let DF=null;
+function despForm(cid,id){
+ const d=id?db.despachos.find(x=>x.id===id):null;
+ DF=d?JSON.parse(JSON.stringify(d)):{id:'',cust:cid||'',car:'ZOOM',code:'',oids:[],other:'',d:ld()};
+ if(d)DF.oids=d.items.filter(i=>i.oid).map(i=>i.oid);
+ drawDF();
+}
+function drawDF(){
+ const os=db.orders.filter(o=>o.cust===DF.cust&&(!['Enviado al cliente','Reembolsado'].includes(o.status)||DF.oids.includes(o.id)));
+ modal(`<h3 class="font-semibold text-lg">${DF.id?'Editar':'Nuevo'} envío al cliente</h3><div class="space-y-2 mt-2">
+ <select class="inp" onchange="DF.cust=this.value;DF.oids=[];drawDF()"><option value="">Cliente</option>${db.customers.map(c=>`<option value="${c.id}" ${c.id===DF.cust?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+ <div class="grid grid-cols-2 gap-2"><select class="inp" onchange="DF.car=this.value">${so(CARR_CLI,DF.car)}</select><input class="inp" placeholder="Número de guía" value="${esc(DF.code)}" oninput="DF.code=this.value"></div>
+ <b class="text-sm block pt-1">Productos que van en este envío</b>
+ ${os.map(o=>`<label class="flex items-center gap-2 py-1.5 border-b border-[#26343d]/60 text-sm"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${DF.oids.includes(o.id)?'checked':''} onchange="togDF('${o.id}',this.checked)"><span class="flex-1">${esc(o.name)} <span class="mut text-xs">· ${esc(o.status)}</span></span></label>`).join('')||`<p class="mut text-xs">${DF.cust?'Este cliente no tiene pedidos pendientes de envío.':'Elige un cliente.'}</p>`}
+ <input class="inp" placeholder="Otros productos (opcional, separados por coma)" value="${esc(DF.other||'')}" oninput="DF.other=this.value">
+ <p class="text-[11px] mut">Al guardar, los pedidos marcados pasan a «Enviado al cliente» y se prepara el aviso por WhatsApp con la guía.</p>
+ <div class="flex gap-2 pt-2"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="saveDF()">Guardar</button></div></div>`);
+}
+function togDF(id,on){DF.oids=DF.oids.filter(x=>x!==id);if(on)DF.oids.push(id)}
+function saveDF(){
+ if(!DF.cust)return toast('Elige el cliente');if(!DF.code.trim())return toast('Escribe el número de guía');
+ const items=[...DF.oids.map(id=>{const o=db.orders.find(x=>x.id===id);return{oid:id,name:o?o.name:''}}),...(DF.other||'').split(',').map(x=>x.trim()).filter(Boolean).map(name=>({name}))];
+ if(!items.length)return toast('Agrega al menos un producto');
+ const old=DF.id?db.despachos.find(x=>x.id===DF.id):null,id=DF.id||uid();
+ const rec={id,cust:DF.cust,car:DF.car,code:DF.code.trim(),d:DF.d,items,other:DF.other||'',st:old?old.st:DST[0],hist:old?old.hist:[{d:ld(),st:DST[0]}]};
+ if(old)Object.assign(old,rec);else db.despachos.push(rec);
+ DF.oids.forEach(oid=>{const o=db.orders.find(x=>x.id===oid);if(o&&o.status!=='Enviado al cliente'){o.status='Enviado al cliente';qMsg(o)}});
+ save();closeM();render();toast('Envío guardado');
+}
+function despSt(id){const d=db.despachos.find(x=>x.id===id);modal(`<h3 class="font-semibold text-lg mb-2">Estado del envío</h3><select id="dst" class="inp">${so(DST,d.st)}</select><div class="flex gap-2 pt-3"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="despSaveSt('${id}')">Guardar</button></div>`)}
+function despSaveSt(id){const d=db.despachos.find(x=>x.id===id),v=$('dst').value;if(v!==d.st){d.st=v;d.hist.push({d:ld(),st:v})}save();closeM();render();toast('Estado actualizado')}
+function delDesp(id){if(!confirm('¿Eliminar este envío? Los pedidos conservan su estado.'))return;db.despachos=db.despachos.filter(x=>x.id!==id);save();render()}
 
 /* ---------- BAJO PEDIDO ---------- */
 const OST=['Con el proveedor','El proveedor envió el paquete','Llegó al casillero','El casillero envió el paquete','Llegó a nuestro almacén en Colombia','Se envió a nuestra tienda en Venezuela','Llegó a Venezuela','Enviado al cliente','Reembolsado'];
@@ -673,14 +741,14 @@ async function saveO(id){
 function delO(id){
  const o=db.orders.find(x=>x.id===id);
  if(!confirm('¿Eliminar el pedido?'+(o.debt?' También se quitará su valor de la deuda del cliente.':'')))return;
- if(o.debt)ordDebt(o,-1);const LL=db.lotes.find(x=>x.id===o.lid);if(LL){const it=LL.items.find(x=>x.id===o.iid);if(it)it.bo=false}rmImg(o.img);db.orders=db.orders.filter(x=>x.id!==id);save();render();toast('Pedido eliminado');
+ if(o.debt)ordDebt(o,-1);const LL=db.lotes.find(x=>x.id===o.lid);if(LL){const it=LL.items.find(x=>x.id===o.iid);if(it){it.bos=bosOf(it).filter(a=>a.aid!==(o.aid||o.iid));it.bo=it.bos.length>0}}rmImg(o.img);db.orders=db.orders.filter(x=>x.id!==id);save();render();toast('Pedido eliminado');
 }
 
 /* ---------- CLIENTES / PROVEEDORES ---------- */
 function vCus0(){
  return head('Clientes',`<button class="btn flex items-center gap-1" onclick="entForm('c')">${ic('plus',18)} Cliente</button>`)+`<div class="card full mb-3 flex justify-between"><span class="mut">Total que me deben</span><b class="text-rose-400">${m(sum(db.customers))}</b></div>`+
  (db.customers.map(c=>`<div class="card mb-3"><div class="flex justify-between"><div><b>${esc(c.name)}</b><div class="mut text-sm">${esc(c.phone)}</div></div><b class="${c.balance>0?'text-rose-400':'text-[#FCEA0D]'}">${m(c.balance)}</b></div>
- <div class="flex gap-2 mt-3 text-sm flex-wrap"><button class="btn2" onclick="mvForm('c','${c.id}','cred')">Fiar</button><button class="btn" onclick="mvForm('c','${c.id}','abono')">Abono</button><button class="btn2" onclick="hist('c','${c.id}')">Historial</button><button class="btn2" onclick="entForm('c','${c.id}')">Editar</button></div></div>`).join('')||empty());
+ <div class="flex gap-2 mt-3 text-sm flex-wrap"><button class="btn2" onclick="mvForm('c','${c.id}','cred')">Fiar</button><button class="btn" onclick="mvForm('c','${c.id}','abono')">Abono</button><button class="btn2" onclick="hist('c','${c.id}')">Historial</button><button class="btn2" onclick="entForm('c','${c.id}')">Editar</button><button class="btn2" onclick="despForm('${c.id}')">Enviar paquete</button></div></div>`).join('')||empty());
 }
 function vSup0(){
  return head('Proveedores',`<button class="btn flex items-center gap-1" onclick="entForm('s')">${ic('plus',18)} Proveedor</button>`)+`<div class="card full mb-3 flex justify-between"><span class="mut">Total que debo</span><b class="text-rose-400">${m(sum(db.suppliers))}</b></div>`+
