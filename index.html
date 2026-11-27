@@ -180,10 +180,25 @@ function prodForm(id,dr){
  <div class="flex gap-2 pt-2"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="saveP('${id}')">Guardar</button></div></div>`);gpv();drawCats();
 }
 function gpv(){const c=+$('pc').value,p=+$('pp').value;$('gp').textContent=(c>0&&p>0?`Ganancia: ${m(p-c)} por unidad (${((p-c)/c*100).toFixed(1)}%)`:'')+(p>0?` · ${mu(usd(p))} · ${mb(bs(p))}`:'')}
-function pickImg(inp){
- const f=inp.files[0];if(!f)return;const r=new FileReader();
- r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);window._img=c.toDataURL('image/jpeg',.8);$('pv').innerHTML=pic({img:window._img},'w-20 h-20')};im.src=r.result};
- r.readAsDataURL(f);
+/* ---------- OPTIMIZACIÓN DE FOTOS ---------- */
+const IMG_MAX=1200,IMG_KB=150,fsz=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB';
+async function optImg(file){
+ let bm;try{bm=await createImageBitmap(file)}catch(e){bm=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=URL.createObjectURL(file)})}
+ const w0=bm.width||bm.naturalWidth,h0=bm.height||bm.naturalHeight;let dim=Math.min(IMG_MAX,Math.max(w0,h0)),best=null;
+ for(let t=0;t<4;t++){
+  const k=Math.min(1,dim/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.round(w0*k);c.height=Math.round(h0*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);
+  for(const q of [.82,.76,.7,.64,.58]){
+   let u=c.toDataURL('image/webp',q);if(!u.startsWith('data:image/webp'))u=c.toDataURL('image/jpeg',q);
+   best=u;if(u.length*.75<=IMG_KB*1024)return{url:u,from:file.size};
+  }
+  dim=Math.round(dim*.8);
+ }
+ return{url:best,from:file.size};
+}
+async function pickImg(inp){
+ const f=inp.files[0];if(!f)return;toast('Optimizando foto…');
+ try{const r=await optImg(f);window._img=r.url;$('pv').innerHTML=pic({img:r.url},'w-20 h-20');toast('Foto optimizada: '+fsz(r.from)+' → '+fsz(r.url.length*.75))}catch(e){console.error(e);toast('No se pudo leer la foto')}
 }
 const readP=()=>{const t=$('pt').value.trim(),cats=[...window._cats];if(t&&!cats.includes(t))cats.push(t);return{name:$('pn').value.trim(),sku:$('ps').value.trim(),cost:+$('pc').value||0,price:+$('pp').value||0,stock:+$('pk').value||0,cats,cat:cats[0]||'',img:window._img||''}};
 function scanSku(id){const d=readP();scan(c=>{d.sku=c;prodForm(id,d)})}
@@ -366,10 +381,9 @@ function drawLF(){const sc=(document.querySelector('#mod .card')||{}).scrollTop|
  <div id="lsum" class="card mt-3 text-sm"></div>
  <div class="flex gap-2 pt-3"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="saveLF()">Guardar lote</button></div>`);sumLF();{const e=document.querySelector('#mod .card');if(e)e.scrollTop=sc}
 }
-function pickLI(k,inp){
- const f=inp.files[0];if(!f)return;const r=new FileReader();
- r.onload=()=>{const im=new Image();im.onload=()=>{const z=Math.min(1,900/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*z;c.height=im.height*z;c.getContext('2d').drawImage(im,0,0,c.width,c.height);LF.items[k].img=c.toDataURL('image/jpeg',.8);drawLF()};im.src=r.result};
- r.readAsDataURL(f);
+async function pickLI(k,inp){
+ const f=inp.files[0];if(!f)return;toast('Optimizando foto…');
+ try{const r=await optImg(f);LF.items[k].img=r.url;drawLF();toast('Foto optimizada: '+fsz(r.from)+' → '+fsz(r.url.length*.75))}catch(e){console.error(e);toast('No se pudo leer la foto')}
 }
 function setI(k,f,v){LF.items[k][f]=+v||0;sumLF()}
 function sumLF(){
@@ -902,7 +916,7 @@ function applyRemote(p){
 }
 function subscribe(){if(subscribed)return;subscribed=true;sb.channel('cw').on('postgres_changes',{event:'*',schema:'public',table:'records'},applyRemote).subscribe()}
 async function upImg(du){
- try{const b=await (await fetch(du)).blob(),p=uid()+'.jpg',{error}=await sb.storage.from('fotos').upload(p,b,{contentType:'image/jpeg'});if(error)throw error;return sb.storage.from('fotos').getPublicUrl(p).data.publicUrl}
+ try{const b=await (await fetch(du)).blob(),p=uid()+(b.type==='image/webp'?'.webp':'.jpg'),{error}=await sb.storage.from('fotos').upload(p,b,{contentType:b.type||'image/jpeg',cacheControl:'31536000'});if(error)throw error;return sb.storage.from('fotos').getPublicUrl(p).data.publicUrl}
  catch(e){toast('No se pudo subir la foto');return null}
 }
 function rmImg(u){const p=(u||'').split('/fotos/')[1];if(p)sb.storage.from('fotos').remove([p])}
