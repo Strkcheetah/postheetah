@@ -142,7 +142,7 @@ function vHome(){
  const low=db.products.filter(p=>p.stock<=LOW);
  const c=(l,v,col='')=>`<div class="card"><div class="mut text-xs mb-1">${l}</div><div class="text-xl font-semibold ${col}">${v}</div></div>`;
  const qb='flex items-center justify-center gap-2 py-3.5';
- return head('Resumen',`<span class="mut text-sm">${d}</span>`)+ratesHtml()+pnHtml()+
+ return head('Resumen',`<span class="mut text-sm">${d}</span>`)+ratesHtml()+pnHtml()+pctHtml()+
  `<div class="card full mb-3" style="background:linear-gradient(135deg,#F7501B,#b9340e 62%,#0b4a66);border-color:#F7501B66"><div class="text-white/80 text-sm">Total invertido en inventario</div><div class="text-4xl font-bold mt-1 tracking-tight">${m(inv)}</div>
  <div class="grid grid-cols-2 gap-3 mt-4 text-sm"><div><div class="text-white/75 text-xs">Valor a precio de venta</div><b>${m(val)}</b></div><div><div class="text-white/75 text-xs">Ganancia potencial</div><b>${m(val-inv)}</b></div></div></div>
  <div class="grid grid-cols-2 md:grid-cols-4 gap-3">${c('Ventas hoy',m(T(vd)),'text-[#FCEA0D]')}${c('Ganancia hoy',m(G(vd)),'text-[#FCEA0D]')}${c('Ventas del mes',m(T(vm)))}${c('Ganancia del mes',m(G(vm)),'text-[#FCEA0D]')}${c('Gastos del mes',m(g),'text-rose-400')}${c('Por cobrar',m(sum(db.customers)))}${c('Por pagar',m(sum(db.suppliers)),'text-rose-400')}${c('Productos',db.products.length)}${c('Pedidos activos',db.orders.filter(oa).length)}${c('Lotes en camino',db.lotes.filter(o=>o.status!=='recibido').length)}${c('Mis deudas',m(db.debts.reduce((a,d)=>a+drem(d),0)),'text-rose-400')}${c('Fiados vencidos',db.sales.filter(s=>isF(s)&&spend(s)>0&&fdl(s)<=0).length,'text-rose-400')}${c('Reembolsos por vencer (≤7 días)',db.orders.filter(o=>o.status!=='Reembolsado'&&left(o)>0&&left(o)<=7).length,'text-rose-400')}</div>
@@ -174,12 +174,17 @@ function prodForm(id,dr){
  <input id="pn" class="inp" placeholder="Nombre" value="${esc(p.name)}">
  <div class="flex gap-2"><input id="ps" class="inp" placeholder="Código de barras (SKU)" value="${esc(p.sku)}"><button class="btn flex items-center gap-1 shrink-0" onclick="scanSku('${id}')">${ic('scan',18)} Escanear</button></div>
  <div class="grid grid-cols-2 gap-2"><input id="pc" type="number" step="0.01" class="inp" oninput="gpv()" placeholder="Costo (COP)" value="${p.cost??''}"><input id="pp" type="number" step="0.01" class="inp" oninput="gpv()" placeholder="Precio de venta (COP)" value="${p.price??''}"></div>
- <p id="gp" class="text-sm text-[#FCEA0D] min-h-[1.25rem]"></p>
+ <div id="gp" class="text-sm text-[#FCEA0D] min-h-[1.25rem]"></div>
  <input id="pk" type="number" class="inp" placeholder="Stock" value="${p.stock??''}">
  <div><div class="mut text-xs mb-1">Categorías (puedes elegir varias)</div><div id="cch" class="flex flex-wrap gap-2 mb-2"></div><div class="flex gap-2"><input id="pt" class="inp" placeholder="Nueva categoría" onkeydown="if(event.key==='Enter'){event.preventDefault();addCat()}"><button type="button" class="btn2" onclick="addCat()">Agregar</button></div></div>
  <div class="flex gap-2 pt-2"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="saveP('${id}')">Guardar</button></div></div>`);gpv();drawCats();
 }
-function gpv(){const c=+$('pc').value,p=+$('pp').value;$('gp').textContent=(c>0&&p>0?`Ganancia: ${m(p-c)} por unidad (${((p-c)/c*100).toFixed(1)}%)`:'')+(p>0?` · ${mu(usd(p))} · ${mb(bs(p))}`:'')}
+function gpv(){
+ const c=+$('pc').value,p=+$('pp').value,P=PCT();
+ let h=(c>0&&p>0?`Ganancia: ${m(p-c)} por unidad (${((p-c)/c*100).toFixed(1)}%)`:'')+(p>0?` · ${mu(usd(p))} · ${mb(bs(p))}`:'');
+ if(c>0){const sg=sugOf(c),a=accOf(c,sg);h+=`<div class="text-[#1AB1E6] mt-1">Precio sugerido (+${P.mk}%): <b>${m(sg)}</b> <button type="button" class="underline" onclick="$('pp').value=${sg};gpv()">usar</button><div class="mut text-xs">Del sugerido: utilidades ${m(a.ut)} · fondo ${m(a.fo)}</div></div>`}
+ $('gp').innerHTML=h;
+}
 /* ---------- OPTIMIZACIÓN DE FOTOS ---------- */
 const IMG_MAX=1200,IMG_KB=150,fsz=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.round(b/1024)+' KB';
 async function optImg(file){
@@ -267,7 +272,7 @@ function checkout(){
  if(fiado&&!cust)return toast('Elige el cliente para fiar');
  const total=cart.reduce((s,i)=>s+i.qty*i.price,0),profit=cart.reduce((s,i)=>s+i.qty*(i.price-i.cost),0),items=cart,fi=fiado,paid=fi?Math.min(ini,total):total,c=cust?db.customers.find(x=>x.id===cust):null;
  items.forEach(i=>{db.products.find(x=>x.id===i.id).stock-=i.qty});
- const sale={id:uid(),d:ld(),t:Date.now(),items,total,profit,method:pay,cust,rc:rCop(),rv:rVes()};
+ const sale={id:uid(),d:ld(),t:Date.now(),items,total,profit,method:pay,cust,rc:rCop(),rv:rVes()};Object.assign(sale,saleAcc(sale));
  if(fi){sale.fiado=true;sale.pays=paid>0?[{id:uid(),d:ld(),amount:paid,method:pay}]:[];
   if(paid>0)db.tx.push({id:uid(),ref:sale.pays[0].id,d:ld(),type:'in',amount:paid,cat:'Inicial de venta fiada',method:pay,note:c?c.name:''})}
  db.sales.push(sale);
@@ -280,6 +285,7 @@ function checkout(){
  <div class="flex justify-between text-xl font-semibold mt-3"><span>Total</span><span>${m(total)}</span></div>
  <div class="flex justify-between text-sm text-[#1AB1E6]"><span>${mu(usd(total))}</span><span>${mb(bs(total))}</span></div>
  <div class="flex justify-between text-lg mt-1"><span class="text-[#FCEA0D]">Ganancia de la venta</span><b class="text-[#FCEA0D]">${m(profit)}</b></div>
+ <div class="text-xs mut mt-1">De esta venta: utilidades ${m(sale.ut)} · fondo ${m(sale.fo)}</div>
  ${fi?`<div class="flex justify-between text-sm mt-2"><span class="mut">Pagado ahora</span><b>${m(paid)}</b></div><div class="flex justify-between text-sm"><span class="mut">Falta por pagar</span><b class="text-rose-400">${m(total-paid)}</b></div><p class="text-xs text-[#FCEA0D] mt-1">Plazo hasta el ${fdue(sale)}. Si no se paga, el producto vuelve al stock.</p>`:''}
  <button class="btn w-full mt-4" onclick="closeM()">Listo</button>`);
 }
@@ -378,6 +384,7 @@ function drawLF(){const sc=(document.querySelector('#mod .card')||{}).scrollTop|
  <div class="space-y-2 mt-2">${lb('Taxes (impuestos)',`<input type="number" class="inp" value="${LF.taxes||''}" oninput="LF.taxes=+this.value||0;sumLF()">`)}${SH.map(([k,t])=>k==='int'&&LF.envId?lb(t+' (repartido desde un envío agrupado)',`<input class="inp opacity-60" disabled value="${LF.ship.int||0}">`):lb(t,`<input type="number" class="inp" value="${LF.ship[k]||''}" oninput="LF.ship.${k}=+this.value||0;sumLF()">`)).join('')}
  ${lb('Cómo repartirlos',`<select class="inp" onchange="LF.mode=this.value;sumLF()"><option value="igual" ${LF.mode==='igual'?'selected':''}>Por igual entre todas las unidades</option><option value="prop" ${LF.mode==='prop'?'selected':''}>Proporcional al costo de cada producto</option></select>`)}
  ${lb('Pagado al proveedor ahora (el resto queda como deuda)',`<input type="number" class="inp" value="${LF.paid||''}" oninput="LF.paid=+this.value||0;sumLF()">`)}</div>
+ <button class="btn2 w-full mt-3 text-sm" onclick="sugAll()">Poner el precio sugerido a los productos sin precio</button>
  <div id="lsum" class="card mt-3 text-sm"></div>
  <div class="flex gap-2 pt-3"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="saveLF()">Guardar lote</button></div>`);sumLF();{const e=document.querySelector('#mod .card');if(e)e.scrollTop=sc}
 }
@@ -388,7 +395,7 @@ async function pickLI(k,inp){
 function setI(k,f,v){LF.items[k][f]=+v||0;sumLF()}
 function sumLF(){
  const it=landed(LF),v=valOf(LF),ex=exTot(LF),debt=Math.max(0,v+(+LF.taxes||0)-(+LF.paid||0));
- it.forEach((i,k)=>{const e=$('lr'+k);if(e)e.textContent='Costo final: '+m(i.lc)+' c/u'+(i.price>0&&i.lc>0?` · ganancia ${((i.price-i.lc)/i.lc*100).toFixed(1)}% (${m(i.price-i.lc)} por unidad)`:'')});
+ it.forEach((i,k)=>{const e=$('lr'+k);if(!e)return;const sg=sugOf(i.lc),a=accOf(i.lc,sg);e.innerHTML='Costo final: '+m(i.lc)+' c/u'+(i.price>0&&i.lc>0?` · ganancia ${((i.price-i.lc)/i.lc*100).toFixed(1)}% (${m(i.price-i.lc)} por unidad)`:'')+(i.lc>0?`<div class="text-[#FCEA0D]">Sugerido (+${PCT().mk}%): <b>${m(sg)}</b> <button type="button" class="underline" onclick="useSug(${k})">usar</button> <span class="mut">· utilidades ${m(a.ut)} · fondo ${m(a.fo)}</span></div>`:'')});
  $('lsum').innerHTML=`<div class="flex justify-between"><span class="mut">Total de productos</span><b>${units(LF)} unidades</b></div><div class="flex justify-between"><span class="mut">Valor de los productos</span><b>${m(v)}</b></div><div class="flex justify-between"><span class="mut">Taxes y envíos a repartir</span><b>${m(ex)}</b></div><div class="flex justify-between text-base mt-1"><span>Total del lote</span><b class="text-[#FCEA0D]">${m(v+ex)}</b></div><div class="flex justify-between"><span class="mut">Deuda con el proveedor</span><b class="text-rose-400">${m(debt)}</b></div>`;
 }
 async function saveLF(){
@@ -670,6 +677,39 @@ function despSt(id){const d=db.despachos.find(x=>x.id===id);modal(`<h3 class="fo
 function despSaveSt(id){const d=db.despachos.find(x=>x.id===id),v=$('dst').value;if(v!==d.st){d.st=v;d.hist.push({d:ld(),st:v})}save();closeM();render();toast('Estado actualizado')}
 function delDesp(id){if(!confirm('¿Eliminar este envío? Los pedidos conservan su estado.'))return;db.despachos=db.despachos.filter(x=>x.id!==id);save();render()}
 
+/* ---------- PRECIO SUGERIDO, UTILIDADES Y FONDO ---------- */
+const PCT=()=>({mk:50,ut:10,fo:10,base:'cost',since:'',...(db.config.find(x=>x.id==='pct')||{})});
+const sugOf=c=>Math.round(c*(1+PCT().mk/100)/100)*100;
+const accOf=(c,p)=>{const P=PCT(),b=P.base==='price'?p:c;return{ut:b*P.ut/100,fo:b*P.fo/100}};
+const saleAcc=s=>{const P=PCT(),b=P.base==='price'?s.total:s.items.reduce((a,i)=>a+i.qty*i.cost,0);return{ut:b*P.ut/100,fo:b*P.fo/100}};
+const ordAcc=o=>{const P=PCT(),b=(P.base==='price'?o.value:o.cost)||0;return{ut:b*P.ut/100,fo:b*P.fo/100}};
+function accrueOrders(){db.orders.forEach(o=>{const fin=o.status==='Enviado al cliente';if(fin&&o.ut===undefined){Object.assign(o,ordAcc(o));o.fd=ld()}else if(!fin&&o.ut!==undefined){delete o.ut;delete o.fo;delete o.fd}})}
+function accTot(mo){
+ const P=PCT();let ut=0,fo=0;
+ db.sales.forEach(s=>{if(s.ret||(mo&&s.d.slice(0,7)!==mo)||(P.since&&s.d<P.since))return;const a=s.ut!==undefined?s:saleAcc(s),f=isF(s)?Math.min(1,spaid(s)/(s.total||1)):1;ut+=a.ut*f;fo+=a.fo*f});
+ db.orders.forEach(o=>{if(o.status!=='Enviado al cliente')return;const d=o.fd||o.d;if((mo&&d.slice(0,7)!==mo)||(P.since&&d<P.since))return;const a=o.ut!==undefined?o:ordAcc(o);ut+=a.ut;fo+=a.fo});
+ return{ut,fo};
+}
+function pctHtml(){
+ const P=PCT(),T=accTot(''),M=accTot(ld().slice(0,7));
+ return `<div class="grid grid-cols-2 gap-3"><div class="card"><div class="mut text-xs">Utilidades recolectadas (${P.ut}%)</div><div class="text-xl font-semibold text-[#FCEA0D]">${m(T.ut)}</div><div class="text-[11px] mut">Este mes: ${m(M.ut)}</div></div><div class="card"><div class="mut text-xs">Fondo recolectado (${P.fo}%)</div><div class="text-xl font-semibold text-[#1AB1E6]">${m(T.fo)}</div><div class="text-[11px] mut">Este mes: ${m(M.fo)}</div></div></div>
+ <div class="flex items-center justify-between gap-2 text-xs mut"><span>Sugerido: costo + ${P.mk}% · ${P.ut}% utilidades y ${P.fo}% fondo, sobre el ${P.base==='price'?'precio de venta':'costo'}${P.since?' · desde '+P.since:''}</span><button class="text-[#1AB1E6] shrink-0" onclick="pctForm()">Ajustar %</button></div>`;
+}
+function pctForm(){
+ const P=PCT(),lb=(t,h)=>`<label class="block"><span class="mut text-[11px]">${t}</span>${h}</label>`;
+ modal(`<h3 class="font-semibold text-lg mb-1">Precio sugerido, utilidades y fondo</h3><p class="mut text-xs mb-3">Se calculan en cada venta y en cada pedido enviado al cliente.</p><div class="space-y-2">
+ ${lb('Ganancia sugerida sobre el costo (%)',`<input id="pk1" type="number" class="inp" value="${P.mk}">`)}${lb('Utilidades (%)',`<input id="pk2" type="number" class="inp" value="${P.ut}">`)}${lb('Fondo (%)',`<input id="pk3" type="number" class="inp" value="${P.fo}">`)}
+ ${lb('Calcular utilidades y fondo sobre',`<select id="pk4" class="inp"><option value="cost" ${P.base==='cost'?'selected':''}>El costo del producto</option><option value="price" ${P.base==='price'?'selected':''}>El precio de venta</option></select>`)}
+ ${lb('Contar desde esta fecha (opcional)',`<input id="pk5" type="date" class="inp" value="${P.since||''}">`)}
+ <div class="flex gap-2 pt-2"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="savePct()">Guardar</button></div></div>`);
+}
+function savePct(){
+ const r={id:'pct',mk:+$('pk1').value||0,ut:+$('pk2').value||0,fo:+$('pk3').value||0,base:$('pk4').value,since:$('pk5').value};
+ const i=db.config.findIndex(x=>x.id==='pct');if(i>=0)db.config[i]=r;else db.config.push(r);save();closeM();render();toast('Porcentajes guardados');
+}
+function useSug(k){LF.items[k].price=sugOf(landed(LF)[k].lc);drawLF()}
+function sugAll(){const L=landed(LF);LF.items.forEach((i,k)=>{if(!(i.price>0)&&L[k].lc>0)i.price=sugOf(L[k].lc)});drawLF()}
+
 /* ---------- BAJO PEDIDO ---------- */
 const OST=['Con el proveedor','El proveedor envió el paquete','Llegó al casillero','El casillero envió el paquete','Llegó a nuestro almacén en Colombia','Se envió a nuestra tienda en Venezuela','Llegó a Venezuela','Enviado al cliente','Reembolsado'];
 const OBG={'Enviado al cliente':'bg-[#FCEA0D]/10 text-[#FCEA0D]','Reembolsado':'bg-slate-500/20 text-slate-300','Llegó a Venezuela':'bg-[#1AB1E6]/15 text-[#1AB1E6]'};
@@ -696,7 +736,12 @@ function vOrd(){
 function ordDebt(o,sg){const c=ent('c',o.cust);if(!c)return;c.balance=Math.max(0,c.balance+sg*odue(o));c.hist.push({d:ld(),type:sg>0?'Pedido':'Pedido anulado',note:o.name,amount:odue(o)})}
 const opaid=o=>(o.pays||[]).reduce((a,p)=>a+p.amount,0),odue=o=>Math.max(0,o.value-opaid(o));
 const readO=()=>({name:$('on').value.trim(),cust:$('oc').value,sid:$('os').value,cost:+$('oco').value||0,value:+$('ov').value||0,status:$('ost').value,note:$('ono').value.trim(),debt:$('od').checked,img:window._img||'',adv:+(($('oa')||{}).value)||0});
-function gpo(){const c=+$('oco').value,v=+$('ov').value;$('gpo').textContent=v>0?(c>0?`Ganancia: ${m(v-c)} (${((v-c)/c*100).toFixed(1)}%) · `:'')+`${mu(usd(v))} · ${mb(bs(v))}`:''}
+function gpo(){
+ const c=+$('oco').value,v=+$('ov').value,P=PCT();
+ let h=v>0?(c>0?`Ganancia: ${m(v-c)} (${((v-c)/c*100).toFixed(1)}%) · `:'')+`${mu(usd(v))} · ${mb(bs(v))}`:'';
+ if(c>0){const sg=sugOf(c),a=accOf(c,sg);h+=`<div class="text-[#1AB1E6] mt-1">Precio sugerido (+${P.mk}%): <b>${m(sg)}</b> <button type="button" class="underline" onclick="$('ov').value=${sg};gpo()">usar</button><div class="mut text-xs">Del sugerido: utilidades ${m(a.ut)} · fondo ${m(a.fo)}</div></div>`}
+ $('gpo').innerHTML=h;
+}
 function quickE(t){
  window._od=readO();const sp_=t==='s';
  modal(`<h3 class="font-semibold text-lg mb-3">Nuevo ${sp_?'proveedor':'cliente'}</h3><div class="space-y-2"><input id="qn" class="inp" placeholder="Nombre"><input id="qp" class="inp" placeholder="Teléfono">${sp_?'<input id="qc" class="inp" placeholder="Empresa"><input id="qs" class="inp" placeholder="Productos que suministra">':''}
@@ -739,7 +784,7 @@ function ordForm(id,dr){
  <input id="on" class="inp" placeholder="Producto que encargó" value="${esc(o.name)}">
  <div class="flex gap-2"><select id="oc" class="inp"><option value="">Cliente</option>${op(db.customers,o.cust)}</select><button type="button" class="btn2 !px-3" onclick="quickE('c')">+</button></div>
  <div class="flex gap-2"><select id="os" class="inp"><option value="">Proveedor (opcional)</option>${op(db.suppliers,o.sid)}</select><button type="button" class="btn2 !px-3" onclick="quickE('s')">+</button></div>
- <div class="grid grid-cols-2 gap-2"><label class="block"><span class="mut text-[11px]">Costo para mí (COP)</span><input id="oco" type="number" class="inp" value="${o.cost||''}" oninput="gpo()"></label><label class="block"><span class="mut text-[11px]">Precio de venta (COP)</span><input id="ov" type="number" class="inp" value="${o.value||''}" oninput="gpo()"></label></div><p id="gpo" class="text-sm text-[#FCEA0D] min-h-[1.25rem]"></p>
+ <div class="grid grid-cols-2 gap-2"><label class="block"><span class="mut text-[11px]">Costo para mí (COP)</span><input id="oco" type="number" class="inp" value="${o.cost||''}" oninput="gpo()"></label><label class="block"><span class="mut text-[11px]">Precio de venta (COP)</span><input id="ov" type="number" class="inp" value="${o.value||''}" oninput="gpo()"></label></div><div id="gpo" class="text-sm text-[#FCEA0D] min-h-[1.25rem]"></div>
  ${id?'':`<div class="grid grid-cols-2 gap-2"><label class="block"><span class="mut text-[11px]">Anticipo recibido ahora (opcional)</span><input id="oa" type="number" class="inp" value="${o.adv||''}"></label><label class="block"><span class="mut text-[11px]">Método del anticipo</span><select id="oam" class="inp">${opts(METHODS)}</select></label></div>`}
  <select id="ost" class="inp">${so(OST,o.status)}</select>
  <input id="ono" class="inp" placeholder="Detalle de ubicación o tracking (opcional)" value="${esc(o.note)}">
@@ -890,7 +935,7 @@ function importDB(inp){
 /* ---------- NUBE (Supabase) ---------- */
 const last=new Map(),fail=e=>toast('Error de sincronización: '+(e.message||'sin conexión'));let qq=Promise.resolve();
 function save(){
- const up=[],seen=new Set();
+ accrueOrders();const up=[],seen=new Set();
  COLS.forEach(c=>db[c].forEach(x=>{const k=c+'|'+x.id;seen.add(k);const j=JSON.stringify(x);if(last.get(k)!==j){last.set(k,j);up.push({col:c,id:x.id,data:x})}}));
  const del=[...last.keys()].filter(k=>!seen.has(k));del.forEach(k=>last.delete(k));
  qq=qq.then(async()=>{
