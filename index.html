@@ -94,11 +94,11 @@ const empty=()=>'<p class="mut text-center py-8">Aún no hay registros.</p>';
 const METHODS=['Efectivo','Transferencia','Pago Móvil','Tarjeta','Otro'];
 const opts=a=>a.map(x=>`<option>${x}</option>`).join('');
 let view='home',cart=[],q='',scanner=null,pay='Efectivo',cust='',P=null;
-const IC={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h9.1a1 1 0 0 0 1-.8L21 7H6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.6 4 6"/>',truck:'<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',wallet:'<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14.5" r="1"/>',scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/>',check:'<path d="M5 12l5 5 9-10"/>',bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>'};
+const IC={home:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',box:'<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',cart:'<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h9.1a1 1 0 0 0 1-.8L21 7H6"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.6 4 6"/>',truck:'<path d="M2 6h11v10H2zM13 9h4l4 4v3h-8"/><circle cx="6.5" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/>',wallet:'<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><circle cx="16.5" cy="14.5" r="1"/>',scan:'<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',plus:'<path d="M12 5v14M5 12h14"/>',image:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-9 9"/>',check:'<path d="M5 12l5 5 9-10"/>',bag:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',calc:'<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h2M12 12h2M8 16h2M12 16h2"/>'};
 const ic=(n,z=20)=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 const pic=(p,c='w-14 h-14')=>p.img?`<img src="${p.img}" class="thumb ${c}" alt="">`:`<div class="thumb ph ${c}">${ic('image',24)}</div>`;
 const sp=x=>x.profit??x.items.reduce((a,i)=>a+(i.price-i.cost)*i.qty,0);
-const NAV=[['home','home','Inicio'],['inv','box','Inventario','Stock'],['pos','cart','Vender'],['ord','bag','Bajo pedido','Pedidos'],['cus','users','Clientes'],['sup','truck','Proveedores','Provee.'],['debt','card','Mis deudas','Deudas'],['cash','wallet','Caja']];
+const NAV=[['home','home','Inicio'],['inv','box','Inventario','Stock'],['pos','cart','Vender'],['ord','bag','Bajo pedido','Pedidos'],['cus','users','Clientes'],['sup','truck','Proveedores','Provee.'],['cot','calc','Cotizador','Cotizar'],['debt','card','Mis deudas','Deudas'],['cash','wallet','Caja']];
 
 function toast(t){$('toast').innerHTML=`<div class="bg-[#F7501B] text-white font-semibold px-4 py-2 rounded-xl shadow-lg">${esc(t)}</div>`;setTimeout(()=>$('toast').innerHTML='',2500)}
 function modal(h){$('mod').innerHTML=`<div class="fixed inset-0 bg-black/70 z-50 flex items-end md:items-center justify-center" onclick="if(event.target===this)closeM()"><div class="card w-full md:max-w-lg max-h-[92vh] overflow-auto rounded-b-none md:rounded-b-2xl">${h}</div></div>`}
@@ -130,7 +130,7 @@ function go(v){view=v;q='';const e=$('main');e.classList.remove('anim');void e.o
 function render(){
  $('side').innerHTML=`<div class="flex items-center gap-3 mb-6 px-1"><img src="${LOGO}" class="w-12 h-12 object-contain" alt=""><div><div class="font-semibold leading-tight">Cheetah Wheels</div><div class="mut text-xs">Gestión comercial</div></div></div>`+NAV.map(([k,i,t])=>`<button onclick="go('${k}')" class="flex items-center gap-3 text-left px-3 py-2.5 rounded-xl text-sm transition ${view===k?'bg-[#F7501B]/15 text-[#F7501B] font-semibold':'mut hover:bg-[#0f171c]'}">${ic(i)} ${t}</button>`).join('')+`<div class="mt-auto pt-4 border-t border-[#1c272e] text-xs mut flex items-center gap-2"><span class="dot"></span>Sincronizado<button class="ml-auto text-rose-400" onclick="logout()">Salir</button></div>`;
  $('bot').innerHTML=NAV.map(([k,i,t,sh])=>`<button onclick="go('${k}')" class="flex flex-col items-center gap-0.5 text-[10px] px-1 flex-1 min-w-[50px] ${view===k?'text-[#F7501B] font-semibold':'mut'}">${ic(i,22)}${sh||t}</button>`).join('');
- $('main').innerHTML=({home:vHome,inv:vInv,pos:vPos,cus:vCus,sup:vSup,cash:vCash,ord:vOrd,debt:vDebts})[view]();if(view==='cash')est();
+ $('main').innerHTML=({home:vHome,inv:vInv,pos:vPos,cus:vCus,sup:vSup,cash:vCash,ord:vOrd,debt:vDebts,cot:vCot})[view]();if(view==='cash')est();if(view==='cot')drawQ();
 }
 
 /* ---------- INICIO ---------- */
@@ -239,7 +239,7 @@ function vPos(){
  return head('Punto de venta')+`<button class="btn w-full py-4 mb-3 flex items-center justify-center gap-2" onclick="scanSell()">${ic('scan')} Escanear producto para vender</button>
  ${catChips()}<input class="inp mb-3" placeholder="Buscar producto..." value="${esc(q)}" onchange="q=this.value;render()">
  <div class="pos"><div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-4 content-start">${l.map(p=>`<button class="card !p-2 text-left" onclick="addCart('${p.id}')">${pic(p,'w-full h-24')}<div class="text-sm font-medium mt-2 truncate">${esc(p.name)}</div><div class="flex justify-between text-xs"><b class="text-[#FCEA0D]">${m(p.price)}</b><span class="mut">${p.stock} uds</span></div><div class="text-[11px] text-[#1AB1E6] truncate">${mu(usd(p.price))}</div><div class="text-[11px] text-[#1AB1E6] truncate">${mb(bs(p.price))}</div></button>`).join('')||'<p class="mut text-sm col-span-full">Sin resultados.</p>'}</div>
- <div class="card"><b>Carrito</b>${cart.map(i=>`<div class="flex items-center gap-3 py-2 border-b border-[#26343d]/60">${pic(db.products.find(p=>p.id===i.id)||{},'w-11 h-11')}<div class="flex-1 text-sm min-w-0"><b class="block truncate">${esc(i.name)}</b><span class="mut">${m(i.price)} · gana <span class="text-[#FCEA0D]">${m(i.price-i.cost)}</span></span></div>
+ <div class="card"><b>Carrito</b>${cart.map(i=>`<div class="flex items-center gap-3 py-2 border-b border-[#26343d]/60">${pic(db.products.find(p=>p.id===i.id)||{},'w-11 h-11')}<div class="flex-1 text-sm min-w-0"><b class="block truncate">${esc(i.name)}</b><span class="mut text-xs">Precio:</span> <input type="number" class="inp !w-28 !py-1 text-xs" value="${i.price}" onchange="setPrice('${i.id}',this.value)"><span class="mut text-xs"> gana <span class="text-[#FCEA0D]">${m(i.price-i.cost)}</span>${(db.products.find(p=>p.id===i.id)||{}).price!==i.price?' · lista '+m((db.products.find(p=>p.id===i.id)||{}).price):''}</span></div>
  <div class="flex items-center gap-2"><button class="btn2 !px-3 !py-1" onclick="chg('${i.id}',-1)">−</button><b>${i.qty}</b><button class="btn2 !px-3 !py-1" onclick="chg('${i.id}',1)">+</button></div></div>`).join('')||'<p class="mut text-sm py-3">Carrito vacío.</p>'}
  <div class="flex justify-between text-xl font-semibold mt-3"><span>Total</span><span>${m(tot)}</span></div>
  <div class="flex justify-between text-sm text-[#1AB1E6]"><span>${mu(usd(tot))}</span><span>${mb(bs(tot))}</span></div>
@@ -253,7 +253,7 @@ function vPos(){
 function addCart(id){
  const p=db.products.find(x=>x.id===id),i=cart.find(x=>x.id===id),n=(i?i.qty:0)+1;
  if(n>p.stock)return toast('Stock insuficiente');
- if(i)i.qty=n;else cart.push({id,name:p.name,qty:1,price:p.price,cost:p.cost});
+ if(i)i.qty=n;else cart.push({id,name:p.name,qty:1,price:p.price,cost:p.cost,img:p.img||''});
  render();toast('Agregado: '+p.name);
 }
 function chg(id,d){const i=cart.find(x=>x.id===id),p=db.products.find(x=>x.id===id);if(i.qty+d>p.stock)return toast('Stock insuficiente');i.qty+=d;if(i.qty<=0)cart=cart.filter(x=>x.id!==id);render()}
@@ -277,8 +277,8 @@ function checkout(){
   if(paid>0)db.tx.push({id:uid(),ref:sale.pays[0].id,d:ld(),type:'in',amount:paid,cat:'Inicial de venta fiada',method:pay,note:c?c.name:''})}
  db.sales.push(sale);
  if(c){const nt=items.map(i=>i.qty+'× '+i.name).join(', ');
-  if(fi){c.balance+=total-paid;c.hist.push({d:ld(),type:'Compra fiada (10 días)',amount:total,note:nt+(paid>0?' · inicial '+m(paid):'')})}
-  else c.hist.push({d:ld(),type:'Compra pagada ('+pay+')',amount:total,note:nt})}
+  if(fi){c.balance+=total-paid;c.hist.push({d:ld(),type:'Compra fiada (10 días)',amount:total,note:nt+(paid>0?' · inicial '+m(paid):''),imgs:items.map(i=>i.img)})}
+  else c.hist.push({d:ld(),type:'Compra pagada ('+pay+')',amount:total,note:nt,imgs:items.map(i=>i.img)})}
  cart=[];fiado=false;ini=0;cust='';save();render();
  modal(`<div class="text-center mb-3"><div class="w-14 h-14 mx-auto rounded-full bg-[#FCEA0D]/10 text-[#FCEA0D] flex items-center justify-center mb-2">${ic('check',28)}</div><h3 class="font-semibold text-lg">${fi?'Venta fiada registrada':'Venta registrada'}</h3><p class="mut text-sm">${esc(pay)}</p></div>
  ${items.map(i=>`<div class="flex justify-between text-sm py-1.5 border-b border-[#26343d]/60"><span>${i.qty} × ${esc(i.name)}</span><span>${m(i.qty*i.price)} <span class="text-[#FCEA0D] ml-1">+${m(i.qty*(i.price-i.cost))}</span></span></div>`).join('')}
@@ -353,7 +353,10 @@ function saveQ(){const n=$('qn').value.trim();if(!n)return toast('Escribe el nom
 const SH=[['usa','Casillero USA'],['nac','Envío nacional Colombia'],['int','Envío internacional Colombia–Venezuela']];
 const valOf=o=>o.items.reduce((a,i)=>a+i.qty*i.cost,0),shipTot=o=>SH.reduce((a,[k])=>a+(+(o.ship||{})[k]||0),0),exTot=o=>(+o.taxes||0)+shipTot(o);
 const findP=n=>db.products.find(p=>p.name.trim().toLowerCase()===String(n).trim().toLowerCase());
-function landed(o){const ex=exTot(o),v=valOf(o),u=o.items.reduce((a,i)=>a+i.qty,0);return o.items.map(i=>({...i,lc:i.cost+(o.mode==='prop'?(v?ex*i.cost/v:0):(u?ex/u:0))}))}
+function landed(o){
+ const ex=exTot(o),v=valOf(o),u=o.items.reduce((a,i)=>a+i.qty,0),W=o.items.reduce((a,i)=>a+i.qty*unitW(i),0),tx=+o.taxes||0,sh=shipTot(o);
+ return o.items.map(i=>({...i,lc:i.cost+(o.mode==='prop'?(v?ex*i.cost/v:0):(o.mode==='peso'&&W>0)?(sh*unitW(i)/W+(v?tx*i.cost/v:0)):(u?ex/u:0))}));
+}
 const vSup=()=>vSup0()+vLotes()+vEnvios();
 function vLotes(){
  return `<h3 class="font-semibold mt-2">Compras por lotes</h3>`+(db.lotes.slice().reverse().map(o=>{
@@ -374,6 +377,7 @@ function drawLF(){const sc=(document.querySelector('#mod .card')||{}).scrollTop|
  <datalist id="dl">${db.products.map(p=>`<option value="${esc(p.name)}">`).join('')}</datalist><b class="text-sm">Productos</b>
  <div class="space-y-2 my-2">${LF.items.map((i,k)=>`<div class="rounded-xl border border-[#223039] p-2"><div class="flex gap-2"><input class="inp" list="dl" placeholder="Producto" value="${esc(i.name)}" oninput="LF.items[${k}].name=this.value"><button class="text-rose-400 px-2" onclick="LF.items.splice(${k},1);drawLF()">✕</button></div>
  <label class="flex items-center gap-3 mt-2 cursor-pointer">${pic(i,'w-14 h-14')}<span class="btn2 !py-1.5 text-sm flex items-center gap-2">${ic('camera',18)} ${i.img?'Cambiar foto':'Agregar foto'}</span><input type="file" accept="image/*" class="hidden" onchange="pickLI(${k},this)"></label>
+ <select class="inp mt-2" onchange="LF.items[${k}].ptype=this.value"><option value="">Tipo de producto (para el peso)</option>${PTYPES.map(t=>`<option ${i.ptype===t?'selected':''}>${esc(t)}</option>`).join('')}</select>
  <div class="grid grid-cols-3 gap-2 mt-2">${lb('Cantidad',`<input type="number" class="inp" value="${i.qty}" oninput="setI(${k},'qty',this.value)">`)}${lb('Costo unitario',`<input type="number" class="inp" value="${i.cost||''}" oninput="setI(${k},'cost',this.value)">`)}${lb('Precio de venta',`<input type="number" class="inp" value="${i.price||''}" oninput="setI(${k},'price',this.value)">`)}</div><div id="lr${k}" class="text-xs text-[#1AB1E6] mt-1"></div>
  <label class="flex items-center gap-2 text-sm mt-2"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${i.bo?'checked':''} onchange="togBO(${k},this.checked)"> Es bajo pedido (lo encargaron uno o varios clientes)</label>
  ${i.bo?`<div class="mt-2 space-y-2">${(i.bos||[]).map((a,j)=>`<div class="rounded-lg bg-[#10171c] p-2"><div class="flex gap-2"><select class="inp" onchange="LF.items[${k}].bos[${j}].cust=this.value"><option value="">Elige el cliente</option>${db.customers.map(c=>`<option value="${c.id}" ${c.id===a.cust?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button class="btn2 !px-3" onclick="quickCustL(${k},${j})">+</button><button class="text-rose-400 px-1" onclick="LF.items[${k}].bos.splice(${j},1);if(!LF.items[${k}].bos.length)LF.items[${k}].bo=false;drawLF()">✕</button></div><div class="flex items-center gap-4 mt-2"><label class="flex items-center gap-2 text-xs mut">Cantidad<input type="number" min="1" class="inp !w-20 !py-1.5" value="${a.qty}" oninput="LF.items[${k}].bos[${j}].qty=+this.value||0"></label><label class="flex items-center gap-2 text-xs"><input type="checkbox" class="w-4 h-4 accent-[#F7501B]" ${a.odebt!==false?'checked':''} onchange="LF.items[${k}].bos[${j}].odebt=this.checked"> Lo debe</label></div></div>`).join('')}
@@ -382,8 +386,10 @@ function drawLF(){const sc=(document.querySelector('#mod .card')||{}).scrollTop|
  <button class="btn2 w-full" onclick="LF.items.push({id:uid(),name:'',qty:1,cost:0,price:0});drawLF()">+ Agregar producto</button>
  <b class="text-sm block mt-4">Taxes y envíos (se reparten entre los productos)</b>
  <div class="space-y-2 mt-2">${lb('Taxes (impuestos)',`<input type="number" class="inp" value="${LF.taxes||''}" oninput="LF.taxes=+this.value||0;sumLF()">`)}${SH.map(([k,t])=>k==='int'&&LF.envId?lb(t+' (repartido desde un envío agrupado)',`<input class="inp opacity-60" disabled value="${LF.ship.int||0}">`):lb(t,`<input type="number" class="inp" value="${LF.ship[k]||''}" oninput="LF.ship.${k}=+this.value||0;sumLF()">`)).join('')}
- ${lb('Cómo repartirlos',`<select class="inp" onchange="LF.mode=this.value;sumLF()"><option value="igual" ${LF.mode==='igual'?'selected':''}>Por igual entre todas las unidades</option><option value="prop" ${LF.mode==='prop'?'selected':''}>Proporcional al costo de cada producto</option></select>`)}
- ${lb('Pagado al proveedor ahora (el resto queda como deuda)',`<input type="number" class="inp" value="${LF.paid||''}" oninput="LF.paid=+this.value||0;sumLF()">`)}</div>
+ ${lb('Cómo repartirlos',`<select class="inp" onchange="LF.mode=this.value;sumLF()"><option value="igual" ${LF.mode==='igual'?'selected':''}>Por igual entre todas las unidades</option><option value="prop" ${LF.mode==='prop'?'selected':''}>Proporcional al costo de cada producto</option><option value="peso" ${LF.mode==='peso'?'selected':''}>Envíos por peso (necesita el tipo de producto)</option></select>`)}
+ ${lb('Pagado al proveedor ahora (el resto queda como deuda)',`<input type="number" class="inp" value="${LF.paid||''}" oninput="LF.paid=+this.value||0;sumLF()">`)}
+ <label class="flex items-center gap-2 text-sm"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${LF.credit?'checked':''} onchange="LF.credit=this.checked;if(this.checked&&!LF.card)LF.card='Rappi';drawLF()"> Lo pagado se compró con crédito (tarjeta)</label>
+ ${LF.credit?lb('¿Con qué tarjeta?',`<select class="inp" onchange="LF.card=this.value">${so(Object.keys(CARD_DUE),LF.card||'Rappi')}</select>`):''}</div>
  <button class="btn2 w-full mt-3 text-sm" onclick="sugAll()">Poner el precio sugerido a los productos sin precio</button>
  <div id="lsum" class="card mt-3 text-sm"></div>
  <div class="flex gap-2 pt-3"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="saveLF()">Guardar lote</button></div>`);sumLF();{const e=document.querySelector('#mod .card');if(e)e.scrollTop=sc}
@@ -407,7 +413,7 @@ async function saveLF(){
  LF.debt=Math.max(0,valOf(LF)+(+LF.taxes||0)-(+LF.paid||0));
  if(s){s.balance=Math.max(0,s.balance+LF.debt-(old?old.debt||0:0));s.hist.push({d:ld(),type:old?'Lote editado':'Compra por lote',amount:valOf(LF)+(+LF.taxes||0),note:(LF.name||'')+' · pagado '+m(LF.paid)})}
  db.tx=db.tx.filter(x=>x.ref!==id);
- if(LF.paid>0)db.tx.push({id:uid(),ref:id,d:ld(),type:'out',amount:LF.paid,cat:'Compra de mercancía',method:'Efectivo',note:(s?s.name:'')+' · '+(LF.name||'lote')});
+ lotDebt(LF);if(LF.paid>0&&!LF.credit)db.tx.push({id:uid(),ref:id,d:ld(),type:'out',amount:LF.paid,cat:'Compra de mercancía',method:'Efectivo',note:(s?s.name:'')+' · '+(LF.name||'lote')});
  if(old){Object.assign(old,LF);if(old.status==='recibido')landed(old).forEach(i=>{if(i.qty-bqOf(i)<=0)return;const p=findP(i.name);if(p)p.cost=Math.round(i.lc)})}else db.lotes.push(LF);
  syncOrders(old||LF);if(LF.envId){const e=db.envios.find(x=>x.id===LF.envId);if(e)applyEnv(e)}save();closeM();render();toast('Lote guardado');
 }
@@ -421,7 +427,7 @@ function syncOrders(L){
    const q=a.qty,d={name:(q>1?q+'× ':'')+i.name,cust:a.cust,sid:L.sid,value:Math.round(i.price*q)||0,cost:Math.round((li.lc||i.cost)*q),debt:a.odebt!==false,lid:L.id,iid:i.id,aid:a.aid},o=db.orders.find(x=>x.lid===L.id&&(x.aid||x.iid)===a.aid);
    if(o){const same=o.debt&&d.debt&&o.cust===d.cust&&o.value===d.value;if(o.debt&&!same)ordDebt(o,-1);Object.assign(o,d);if(!o.img&&i.img)o.img=i.img;if(o.debt&&!same)ordDebt(o,1)}
    else{const n={id:uid(),d:ld(),status:L.status==='recibido'?'Llegó a Venezuela':'Con el proveedor',note:'Lote: '+(L.name||''),img:i.img||'',...d};db.orders.push(n);qMsg(n);
-    if(n.debt)ordDebt(n,1);else{const c=ent('c',n.cust);if(c)c.hist.push({d:ld(),type:'Pedido (sin deuda)',amount:n.value,note:n.name})}}
+    if(n.debt)ordDebt(n,1);else{const c=ent('c',n.cust);if(c)c.hist.push({d:ld(),type:'Pedido (sin deuda)',amount:n.value,note:n.name,imgs:[n.img]})}}
   });
  });
  db.orders.filter(x=>x.lid===L.id&&!keep.has(x.aid||x.iid)).forEach(o=>{if(o.debt)ordDebt(o,-1);db.orders=db.orders.filter(x=>x.id!==o.id)});
@@ -441,23 +447,23 @@ function delLote(id){
  if(o.status==='recibido')o.items.forEach(i=>{const q=i.qty-bqOf(i);if(q<=0)return;const p=findP(i.name);if(p)p.stock=Math.max(0,p.stock-q)});
  db.orders.filter(x=>x.lid===id).forEach(x=>{if(x.debt)ordDebt(x,-1)});db.orders=db.orders.filter(x=>x.lid!==id);
  const s=ent('s',o.sid);if(s)s.balance=Math.max(0,s.balance-(o.debt||0));
- db.tx=db.tx.filter(x=>x.ref!==id);db.lotes=db.lotes.filter(x=>x.id!==id);db.envios.forEach(e=>{if(e.lotes.includes(id)){e.lotes=e.lotes.filter(x=>x!==id);applyEnv(e)}});save();render();toast('Lote eliminado');
+ db.tx=db.tx.filter(x=>x.ref!==id);db.lotes=db.lotes.filter(x=>x.id!==id);db.debts=db.debts.filter(d=>!(d.lid===id&&!(d.pays||[]).length));db.envios.forEach(e=>{if(e.lotes.includes(id)){e.lotes=e.lotes.filter(x=>x!==id);applyEnv(e)}});save();render();toast('Lote eliminado');
 }
 
 /* ---------- VENTAS FIADAS (plazo de 10 días) ---------- */
 let fiado=false,ini=0;
 const isF=s=>s.fiado===true,spaid=s=>(s.pays||[]).reduce((a,p)=>a+p.amount,0),spend=s=>isF(s)&&!s.ret?Math.max(0,s.total-spaid(s)):0;
-const fdl=s=>10-Math.floor((Date.now()-new Date(s.d+'T00:00:00'))/864e5);
-const fdue=s=>{const d=new Date(s.d+'T00:00:00');d.setDate(d.getDate()+10);return d.toLocaleDateString('es-CO')};
+const fdl=s=>10+(s.ext||0)-Math.floor((Date.now()-new Date(s.d+'T00:00:00'))/864e5);
+const fdue=s=>{const d=new Date(s.d+'T00:00:00');d.setDate(d.getDate()+10+(s.ext||0));return d.toLocaleDateString('es-CO')};
 const vCus=()=>vCus0()+vFiados()+vDesp();
-function applyToSales(cid,a,mt){db.sales.filter(s=>s.cust===cid&&isF(s)&&spend(s)>0).sort((x,y)=>x.t-y.t).forEach(s=>{if(a<=0)return;const k=Math.min(a,spend(s));(s.pays=s.pays||[]).push({id:uid(),d:ld(),amount:k,method:mt});a-=k})}
+function applyToSales(cid,a,mt){db.sales.filter(s=>s.cust===cid&&isF(s)&&spend(s)>0).sort((x,y)=>x.t-y.t).forEach(s=>{if(a<=0)return;const k=Math.min(a,spend(s));(s.pays=s.pays||[]).push({id:uid(),d:ld(),amount:k,method:mt});if(FC().auto7)s.ext=(s.ext||0)+FC().days;a-=k})}
 function vFiados(){
- return `<h3 class="font-semibold mt-2">Ventas fiadas (plazo de 10 días)</h3>`+(db.sales.filter(isF).slice().reverse().map(s=>{
-  const c=ent('c',s.cust)||{},pe=spend(s),dl=fdl(s),pc=Math.max(0,Math.min(100,dl/10*100)),col=dl<=2?'#fb7185':dl<=5?'#FCEA0D':'#1AB1E6',st=s.ret?'Devuelta al stock':pe<=0?'Pagada':dl<=0?'Plazo vencido':null;
+ return `<h3 class="font-semibold mt-2">Ventas fiadas (plazo de 10 días)</h3><label class="flex items-center gap-2 text-xs mut"><input type="checkbox" class="w-4 h-4 accent-[#F7501B]" ${FC().auto7?'checked':''} onchange="setFC(this.checked)"> Cada abono del cliente suma 7 días al plazo</label>`+(db.sales.filter(isF).slice().reverse().map(s=>{
+  const c=ent('c',s.cust)||{},pe=spend(s),dl=fdl(s),pc=Math.max(0,Math.min(100,dl/(10+(s.ext||0))*100)),col=dl<=2?'#fb7185':dl<=5?'#FCEA0D':'#1AB1E6',st=s.ret?'Devuelta al stock':pe<=0?'Pagada':dl<=0?'Plazo vencido':null;
   return `<div class="card"><div class="flex justify-between gap-2"><div><b>${esc(c.name||'—')}</b><div class="mut text-xs">${s.d} · ${s.items.map(i=>i.qty+'× '+esc(i.name)).join(', ')}</div></div><b class="shrink-0">${m(s.total)}</b></div>
   <div class="flex justify-between text-xs mt-2"><span class="mut">Pagado ${m(spaid(s))} · Falta <b class="text-rose-400">${m(s.ret?0:Math.max(0,s.total-spaid(s)))}</b></span>${st?`<b class="${s.ret||pe<=0?'text-[#1AB1E6]':'text-rose-400'}">${st}</b>`:`<b style="color:${col}">${dl} días restantes</b>`}</div>
   ${st?'':`<div class="prog mt-1"><i style="width:${pc}%;background:${col}"></i></div>`}
-  <div class="flex justify-end gap-4 mt-3 text-xs">${!s.ret&&pe>0?`<button class="text-[#1AB1E6]" onclick="salePay('${s.id}')">+ Abono</button>`:''}<button class="text-[#1AB1E6]" onclick="salePays('${s.id}')">Ver pagos</button>${!s.ret&&pe>0?`<button class="${dl<=0?'text-rose-400 font-semibold':'text-[#FCEA0D]'}" onclick="retSale('${s.id}')">Devolver al stock</button>`:''}</div></div>`}).join('')||'<p class="mut text-sm py-3">No hay ventas fiadas.</p>');
+  <div class="flex justify-end gap-4 mt-3 text-xs">${!s.ret&&pe>0?`<button class="text-[#1AB1E6]" onclick="salePay('${s.id}')">+ Abono</button>`:''}${!s.ret&&pe>0?`<button class="text-[#1AB1E6]" onclick="extSale('${s.id}')">+10 días</button>`:''}<button class="text-[#1AB1E6]" onclick="salePays('${s.id}')">Ver pagos</button>${!s.ret&&pe>0?`<button class="${dl<=0?'text-rose-400 font-semibold':'text-[#FCEA0D]'}" onclick="retSale('${s.id}')">Devolver al stock</button>`:''}</div></div>`}).join('')||'<p class="mut text-sm py-3">No hay ventas fiadas.</p>');
 }
 function salePay(id){
  const s=db.sales.find(x=>x.id===id);
@@ -466,7 +472,7 @@ function salePay(id){
 }
 function saveSalePay(id){
  const s=db.sales.find(x=>x.id===id),a=Math.min(+$('sa').value,spend(s));if(!(a>0))return toast('Monto inválido');
- const pid=uid(),mt=$('sm').value,c=ent('c',s.cust);(s.pays=s.pays||[]).push({id:pid,d:ld(),amount:a,method:mt});
+ const pid=uid(),mt=$('sm').value,c=ent('c',s.cust);(s.pays=s.pays||[]).push({id:pid,d:ld(),amount:a,method:mt});if(FC().auto7)s.ext=(s.ext||0)+FC().days;
  if(c){c.balance=Math.max(0,c.balance-a);c.hist.push({d:ld(),type:'Abono a venta',amount:a,note:s.items.map(i=>i.qty+'× '+i.name).join(', ')})}
  db.tx.push({id:uid(),ref:pid,d:ld(),type:'in',amount:a,cat:'Abono cliente',method:mt,note:c?c.name:''});
  save();closeM();render();toast('Abono registrado');
@@ -518,13 +524,13 @@ function saveDebt(id){
 }
 function debtPayForm(id){
  const d=db.debts.find(x=>x.id===id);
- modal(`<h3 class="font-semibold text-lg">Pago a ${esc(d.name)}</h3><p class="mut text-xs mb-3">Falta por pagar ${m(drem(d))}</p><div class="space-y-2"><input id="pa" type="number" class="inp" placeholder="Monto (COP)"><select id="pm" class="inp">${opts(METHODS)}</select>
+ modal(`<h3 class="font-semibold text-lg">Pago a ${esc(d.name)}</h3><p class="mut text-xs mb-3">Falta por pagar ${m(drem(d))}</p><div class="space-y-2"><input id="pa" type="number" class="inp" placeholder="Monto (COP)"><select id="pm" class="inp">${opts(METHODS)}</select><label class="block"><span class="mut text-[11px]">¿De dónde sale el pago?</span><select id="ps" class="inp"><option value="caja">Caja</option><option value="fondo">Fondo</option><option value="utilidades">Utilidades</option></select></label>
  <div class="flex gap-2"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="saveDebtPay('${id}')">Registrar</button></div></div>`);
 }
 function saveDebtPay(id){
  const d=db.debts.find(x=>x.id===id),a=Math.min(+$('pa').value,drem(d));if(!(a>0))return toast('Monto inválido');
  const pid=uid(),mt=$('pm').value;(d.pays=d.pays||[]).push({id:pid,d:ld(),amount:a,method:mt});
- db.tx.push({id:uid(),ref:pid,d:ld(),type:'out',amount:a,cat:'Pago de deuda',method:mt,note:d.name});
+ db.tx.push({id:uid(),ref:pid,d:ld(),type:'out',amount:a,cat:'Pago de deuda',method:mt,note:d.name,src:$('ps').value});
  save();closeM();render();toast('Pago registrado');
 }
 function debtPays(id){
@@ -570,7 +576,7 @@ function notifyO(id){const o=db.orders.find(x=>x.id===id);qMsg(o);save();sendWA(
 /* ---------- ENVÍOS AGRUPADOS COLOMBIA–VENEZUELA ---------- */
 const units=l=>l.items.reduce((a,i)=>a+(+i.qty||0),0);
 function envAlloc(e){
- const ls=e.lotes.map(id=>db.lotes.find(l=>l.id===id)).filter(Boolean),w=ls.map(l=>e.mode==='prop'?valOf(l):units(l)),tw=w.reduce((a,b)=>a+b,0)||1;
+ const ls=e.lotes.map(id=>db.lotes.find(l=>l.id===id)).filter(Boolean),w0=ls.map(l=>e.mode==='prop'?valOf(l):e.mode==='peso'?l.items.reduce((a,i)=>a+i.qty*unitW(i),0):units(l)),w=e.mode==='peso'&&!w0.some(x=>x>0)?ls.map(units):w0,tw=w.reduce((a,b)=>a+b,0)||1;
  let rest=Math.round(+e.total||0);return ls.map((l,i)=>{const sh=i===ls.length-1?rest:Math.round((+e.total||0)*w[i]/tw);rest-=sh;return{l,sh}});
 }
 function shipChanged(l){if(l.status==='recibido')landed(l).forEach(i=>{if(i.qty-bqOf(i)<=0)return;const p=findP(i.name);if(p)p.cost=Math.round(i.lc)});syncOrders(l)}
@@ -590,7 +596,7 @@ function drawEF(){
  modal(`<h3 class="font-semibold text-lg">${EF.id?'Editar':'Nuevo'} envío agrupado Colombia–Venezuela</h3>
  <input class="inp my-2" placeholder="Nombre (ej. Envío 25 nov)" value="${esc(EF.name)}" oninput="EF.name=this.value">
  <label class="block"><span class="mut text-[11px]">Costo total del envío (COP)</span><input type="number" class="inp" value="${EF.total||''}" oninput="EF.total=+this.value||0;sumEF()"></label>
- <label class="block mt-2"><span class="mut text-[11px]">Cómo repartirlo entre los lotes</span><select class="inp" onchange="EF.mode=this.value;sumEF()"><option value="igual" ${EF.mode==='igual'?'selected':''}>Por igual entre todos los productos</option><option value="prop" ${EF.mode==='prop'?'selected':''}>Proporcional al costo de cada lote</option></select></label>
+ <label class="block mt-2"><span class="mut text-[11px]">Cómo repartirlo entre los lotes</span><select class="inp" onchange="EF.mode=this.value;sumEF()"><option value="igual" ${EF.mode==='igual'?'selected':''}>Por igual entre todos los productos</option><option value="prop" ${EF.mode==='prop'?'selected':''}>Proporcional al costo de cada lote</option><option value="peso" ${EF.mode==='peso'?'selected':''}>Por peso de los productos</option></select></label>
  <b class="text-sm block mt-3">Lotes que van en este envío</b>
  ${el.map(l=>`<label class="flex items-center gap-2 py-2 border-b border-[#26343d]/60 text-sm"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${EF.lotes.includes(l.id)?'checked':''} onchange="togEF('${l.id}',this.checked)"><span class="flex-1">${esc(l.name||'Lote')} <span class="mut text-xs">· ${esc((ent('s',l.sid)||{}).name||'')} · ${units(l)} prod. · ${m(valOf(l))}</span></span></label>`).join('')||'<p class="mut text-sm py-2">No hay lotes disponibles para agrupar.</p>'}
  <div id="esum" class="card mt-3 text-sm"></div>
@@ -678,7 +684,7 @@ function despSaveSt(id){const d=db.despachos.find(x=>x.id===id),v=$('dst').value
 function delDesp(id){if(!confirm('¿Eliminar este envío? Los pedidos conservan su estado.'))return;db.despachos=db.despachos.filter(x=>x.id!==id);save();render()}
 
 /* ---------- PRECIO SUGERIDO, UTILIDADES Y FONDO ---------- */
-const PCT=()=>({mk:50,ut:10,fo:10,base:'cost',since:'',...(db.config.find(x=>x.id==='pct')||{})});
+const PCT=()=>{const r=db.config.find(x=>x.id==='pct')||{};return{mk:50,ut:10,fo:10,base:'cost',...r,since:r.since||'2026-12-07'}};
 const sugOf=c=>Math.round(c*(1+PCT().mk/100)/100)*100;
 const accOf=(c,p)=>{const P=PCT(),b=P.base==='price'?p:c;return{ut:b*P.ut/100,fo:b*P.fo/100}};
 const saleAcc=s=>{const P=PCT(),b=P.base==='price'?s.total:s.items.reduce((a,i)=>a+i.qty*i.cost,0);return{ut:b*P.ut/100,fo:b*P.fo/100}};
@@ -691,9 +697,9 @@ function accTot(mo){
  return{ut,fo};
 }
 function pctHtml(){
- const P=PCT(),T=accTot(''),M=accTot(ld().slice(0,7));
- return `<div class="grid grid-cols-2 gap-3"><div class="card"><div class="mut text-xs">Utilidades recolectadas (${P.ut}%)</div><div class="text-xl font-semibold text-[#FCEA0D]">${m(T.ut)}</div><div class="text-[11px] mut">Este mes: ${m(M.ut)}</div></div><div class="card"><div class="mut text-xs">Fondo recolectado (${P.fo}%)</div><div class="text-xl font-semibold text-[#1AB1E6]">${m(T.fo)}</div><div class="text-[11px] mut">Este mes: ${m(M.fo)}</div></div></div>
- <div class="flex items-center justify-between gap-2 text-xs mut"><span>Sugerido: costo + ${P.mk}% · ${P.ut}% utilidades y ${P.fo}% fondo, sobre el ${P.base==='price'?'precio de venta':'costo'}${P.since?' · desde '+P.since:''}</span><button class="text-[#1AB1E6] shrink-0" onclick="pctForm()">Ajustar %</button></div>`;
+ const P=PCT(),T=accTot(''),M=accTot(ld().slice(0,7)),sp=k=>db.tx.filter(t=>t.type==='out'&&t.src===k&&t.d>=P.since).reduce((a,t)=>a+t.amount,0),su=sp('utilidades'),sf=sp('fondo');
+ return `<div class="grid grid-cols-2 gap-3"><div class="card"><div class="mut text-xs">Utilidades disponibles (${P.ut}%)</div><div class="text-xl font-semibold text-[#FCEA0D]">${m(T.ut-su)}</div><div class="text-[11px] mut">Recolectado ${m(T.ut)} · gastado ${m(su)}</div><div class="text-[11px] mut">Este mes: ${m(M.ut)}</div></div><div class="card"><div class="mut text-xs">Fondo disponible (${P.fo}%)</div><div class="text-xl font-semibold text-[#1AB1E6]">${m(T.fo-sf)}</div><div class="text-[11px] mut">Recolectado ${m(T.fo)} · gastado ${m(sf)}</div><div class="text-[11px] mut">Este mes: ${m(M.fo)}</div></div></div>
+ <div class="flex items-center justify-between gap-2 text-xs mut"><span>Sugerido: costo + ${P.mk}% · ${P.ut}% utilidades y ${P.fo}% fondo, sobre el ${P.base==='price'?'precio de venta':'costo'} · desde ${P.since}</span><button class="text-[#1AB1E6] shrink-0" onclick="pctForm()">Ajustar %</button></div>`;
 }
 function pctForm(){
  const P=PCT(),lb=(t,h)=>`<label class="block"><span class="mut text-[11px]">${t}</span>${h}</label>`;
@@ -701,6 +707,7 @@ function pctForm(){
  ${lb('Ganancia sugerida sobre el costo (%)',`<input id="pk1" type="number" class="inp" value="${P.mk}">`)}${lb('Utilidades (%)',`<input id="pk2" type="number" class="inp" value="${P.ut}">`)}${lb('Fondo (%)',`<input id="pk3" type="number" class="inp" value="${P.fo}">`)}
  ${lb('Calcular utilidades y fondo sobre',`<select id="pk4" class="inp"><option value="cost" ${P.base==='cost'?'selected':''}>El costo del producto</option><option value="price" ${P.base==='price'?'selected':''}>El precio de venta</option></select>`)}
  ${lb('Contar desde esta fecha (opcional)',`<input id="pk5" type="date" class="inp" value="${P.since||''}">`)}
+ <button class="btn2 w-full text-sm" onclick="$('pk5').value=ld()">Reiniciar a 0 (contar desde hoy)</button>
  <div class="flex gap-2 pt-2"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="savePct()">Guardar</button></div></div>`);
 }
 function savePct(){
@@ -709,6 +716,64 @@ function savePct(){
 }
 function useSug(k){LF.items[k].price=sugOf(landed(LF)[k].lc);drawLF()}
 function sugAll(){const L=landed(LF);LF.items.forEach((i,k)=>{if(!(i.price>0)&&L[k].lc>0)i.price=sugOf(L[k].lc)});drawLF()}
+
+/* ---------- PESOS Y COTIZADOR ---------- */
+// >>> AQUÍ puedes escribir los pesos iniciales en GRAMOS por unidad. También se editan dentro de la app (Cotizador > Pesos).
+const PESOS_BASE={'Hot Wheels Básicos':0,'Hot Wheels Premium':0,'Hot Wheels Team Transport':0,'Hot Wheels Doble Pack':0,'Hot Wheels RLC':0,'Tomica':0,'M2':0,'Sueltos':0,'Greenlight':0,'Racing Champions':0,'Matchbox Moving Parts':0,'5 Pack Hot Wheels':0,'Protector blíster básico':0,'Protector blíster premium':0,'Protector PVC':0,'Protector acrílico':0,'Protector plástico suelto':0,'Ruedas de goma':0,'Mini GT':0,'Kaido House':0};
+const PTYPES=Object.keys(PESOS_BASE),PES=()=>({...PESOS_BASE,...((db.config.find(x=>x.id==='pesos')||{}).w||{})}),unitW=i=>+(PES()[i.ptype]||0);
+function setPeso(i,v){const w={...PES()};w[PTYPES[i]]=+v||0;const r={id:'pesos',w},k=db.config.findIndex(x=>x.id==='pesos');if(k>=0)db.config[k]=r;else db.config.push(r);save();toast('Peso guardado')}
+const CZ=()=>({usaShip:8,taxPct:18,lbRate:2.55,colShip:25000,ivaPct:19,kiloRate:25000,ivaBase:'valor',...(db.config.find(x=>x.id==='cotz')||{})});
+function setCz(k,v){const r={...CZ(),id:'cotz',[k]:k==='ivaBase'?v:(+v||0)},i=db.config.findIndex(x=>x.id==='cotz');if(i>=0)db.config[i]=r;else db.config.push(r);save();drawQ()}
+let QT={name:'',val:0,cur:'USD',qty:1,ptype:'',grams:0,on:{usa:true,tax:true,cas:true,col:true,iva:true,intl:true}};
+function calcQ(){
+ const Z=CZ(),rate=rCop(),q=QT,qty=Math.max(1,+q.qty||1),g=(q.ptype?(PES()[q.ptype]||0):0)||+q.grams||0,kg=g*qty/1000,lb=g*qty/453.592;
+ const valUSD=q.cur==='USD'?q.val*qty:(rate>0?q.val*qty/rate:0),valCOP=q.cur==='USD'?q.val*qty*rate:q.val*qty;
+ const usaShip=q.on.usa?Z.usaShip:0,tax=q.on.tax?valUSD*Z.taxPct/100:0,cas=q.on.cas?lb*Z.lbRate:0,usaCOP=(usaShip+tax+cas)*rate;
+ const colShip=q.on.col?Z.colShip:0,intl=q.on.intl?kg*Z.kiloRate:0,iva=q.on.iva?(Z.ivaBase==='cif'?valCOP+usaCOP:valCOP)*Z.ivaPct/100:0;
+ const total=valCOP+usaCOP+colShip+iva+intl;
+ return{g,kg,lb,valCOP,usaShip,tax,cas,colShip,iva,intl,total,per:total/qty,rate,qty};
+}
+function vCot(){
+ const Z=CZ(),lb=(t,h)=>`<label class="block"><span class="mut text-[11px]">${t}</span>${h}</label>`;
+ return head('Cotizador de pedidos')+`<div class="card full space-y-2">
+ ${lb('Producto (opcional)',`<input class="inp" value="${esc(QT.name)}" oninput="QT.name=this.value">`)}
+ <div class="grid grid-cols-3 gap-2">${lb('Valor del producto',`<input type="number" step="0.01" class="inp" value="${QT.val||''}" oninput="QT.val=+this.value||0;drawQ()">`)}${lb('Moneda',`<select class="inp" onchange="QT.cur=this.value;drawQ()"><option ${QT.cur==='USD'?'selected':''}>USD</option><option ${QT.cur==='COP'?'selected':''}>COP</option></select>`)}${lb('Cantidad',`<input type="number" min="1" class="inp" value="${QT.qty}" oninput="QT.qty=+this.value||1;drawQ()">`)}</div>
+ <div class="grid grid-cols-2 gap-2">${lb('Tipo de producto (toma su peso)',`<select class="inp" onchange="QT.ptype=this.value;drawQ()"><option value="">— Escribir el peso a mano —</option>${PTYPES.map(t=>`<option ${QT.ptype===t?'selected':''}>${esc(t)}</option>`).join('')}</select>`)}${lb('Peso por unidad (gramos)',`<input type="number" class="inp" value="${QT.grams||''}" oninput="QT.grams=+this.value||0;drawQ()">`)}</div></div>
+ <div id="qres" class="card full"></div>
+ <details class="card full"><summary class="cursor-pointer font-semibold">Tarifas (editables)</summary><div class="grid grid-cols-2 gap-2 mt-3">${[['usaShip','Envío nacional USA (USD)'],['taxPct','Taxes USA (%)'],['lbRate','Casillero (USD por libra)'],['colShip','Envío nacional Colombia (COP)'],['ivaPct','Impuesto Colombia (%)'],['kiloRate','Envío internacional (COP por kilo)']].map(([k,t])=>lb(t,`<input type="number" step="0.01" class="inp" value="${Z[k]}" onchange="setCz('${k}',this.value)">`)).join('')}${lb('El impuesto de Colombia se calcula sobre',`<select class="inp" onchange="setCz('ivaBase',this.value)"><option value="valor" ${Z.ivaBase==='valor'?'selected':''}>Solo el valor del producto</option><option value="cif" ${Z.ivaBase==='cif'?'selected':''}>Valor + taxes + envío USA + casillero</option></select>`)}</div></details>
+ <details class="card full"><summary class="cursor-pointer font-semibold">Pesos por tipo de producto (gramos)</summary><p class="mut text-xs mt-2">Déjalos en 0 hasta tenerlos. Se usan aquí y para repartir los envíos por peso en los lotes.</p><div class="grid grid-cols-2 gap-2 mt-3">${PTYPES.map((t,i)=>lb(esc(t),`<input type="number" class="inp" value="${PES()[t]||''}" placeholder="0" onchange="setPeso(${i},this.value)">`)).join('')}</div></details>`;
+}
+function drawQ(){
+ const e=$('qres');if(!e)return;
+ const r=calcQ(),on=QT.on,Z=CZ(),sg=sugOf(r.per),a=accOf(r.per,sg),cu=k=>QT.on[k];
+ const row=(k,t,v)=>`<label class="flex items-center justify-between gap-2 py-2 border-b border-[#26343d]/60 text-sm"><span class="flex items-center gap-2"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${on[k]?'checked':''} onchange="QT.on.${k}=this.checked;drawQ()">${t}</span><b class="${on[k]?'':'mut'}">${m(v)}</b></label>`;
+ e.innerHTML=`<b>¿Qué aplica a este producto?</b><div class="text-xs mut mb-1">Dólar usado: ${m(r.rate)} por USD</div>
+ <div class="flex justify-between py-2 border-b border-[#26343d]/60 text-sm"><span>Valor del producto${r.qty>1?' × '+r.qty:''}</span><b>${m(r.valCOP)}</b></div>
+ ${row('usa','Envío nacional USA ($'+Z.usaShip+')',r.usaShip*r.rate)}${row('tax','Taxes USA ('+Z.taxPct+'%)',r.tax*r.rate)}${row('cas','Casillero ('+r.lb.toFixed(2)+' lb × $'+Z.lbRate+')',r.cas*r.rate)}
+ ${row('col','Envío nacional Colombia',r.colShip)}${row('iva','Impuesto Colombia ('+Z.ivaPct+'%)',r.iva)}${row('intl','Envío internacional ('+r.kg.toFixed(3)+' kg × '+m(Z.kiloRate)+')',r.intl)}
+ ${r.g===0&&(on.cas||on.intl)?'<p class="text-xs text-[#FCEA0D] mt-2">Falta el peso: elige un tipo de producto con peso o escríbelo a mano.</p>':''}
+ <div class="flex justify-between text-lg font-semibold mt-3"><span>Costo total</span><span>${m(r.total)}</span></div>
+ ${r.qty>1?`<div class="flex justify-between text-sm"><span class="mut">Costo por unidad</span><b>${m(r.per)}</b></div>`:''}
+ <div class="rounded-xl bg-[#10171c] p-3 mt-3"><div class="mut text-xs">Precio sugerido por unidad (+${PCT().mk}%)</div><div class="text-2xl font-bold text-[#FCEA0D]">${m(sg)}</div><div class="text-xs text-[#1AB1E6]">${mu(usd(sg))} · ${mb(bs(sg))}</div><div class="text-xs mut mt-1">Utilidades ${m(a.ut)} · fondo ${m(a.fo)}</div></div>
+ <button class="btn w-full mt-3" onclick="createFromQ()">Crear pedido con este precio</button>`;
+}
+function createFromQ(){const r=calcQ();if(!(r.total>0))return toast('Escribe el valor del producto');view='ord';render();ordForm('',{name:QT.name,cost:Math.round(r.per),value:sugOf(r.per),status:OST[0],debt:true})}
+
+/* ---------- FIADO: extender plazo ---------- */
+const FC=()=>({auto7:true,days:7,...(db.config.find(x=>x.id==='fcfg')||{})});
+function setFC(on){const r={...FC(),id:'fcfg',auto7:on},i=db.config.findIndex(x=>x.id==='fcfg');if(i>=0)db.config[i]=r;else db.config.push(r);save();toast(on?'Cada abono suma 7 días':'Los abonos ya no extienden el plazo')}
+function extSale(id){const s=db.sales.find(x=>x.id===id);s.ext=(s.ext||0)+10;save();render();toast('Plazo extendido 10 días: vence el '+fdue(s))}
+function setPrice(id,v){const i=cart.find(x=>x.id===id);i.price=+v||0;render()}
+
+/* ---------- COMPRAS CON TARJETA → DEUDA PERSONAL ---------- */
+const CARD_DUE={Rappi:1,Davivienda:25,Bancolombia:17};
+function nextDue(day){const t=new Date(ld()+'T00:00:00');let mo=t.getMonth();if(t.getDate()>day)mo++;return new Date(t.getFullYear(),mo,day).toLocaleDateString('en-CA')}
+function lotDebt(L){
+ const d0=db.debts.find(d=>d.lid===L.id),c=L.card||'Rappi';
+ if(L.credit&&L.paid>0){const v={name:c+' · '+(L.name||'Lote'),type:c,amount:L.paid,dueDay:CARD_DUE[c]||1};
+  if(d0)Object.assign(d0,v);else db.debts.push({id:uid(),d:ld(),due:nextDue(CARD_DUE[c]||1),note:'Compra por lote con tarjeta',pays:[],lid:L.id,...v})}
+ else if(d0&&!(d0.pays||[]).length)db.debts=db.debts.filter(d=>d.lid!==L.id);
+}
 
 /* ---------- BAJO PEDIDO ---------- */
 const OST=['Con el proveedor','El proveedor envió el paquete','Llegó al casillero','El casillero envió el paquete','Llegó a nuestro almacén en Colombia','Se envió a nuestra tienda en Venezuela','Llegó a Venezuela','Enviado al cliente','Reembolsado'];
@@ -733,7 +798,7 @@ function vOrd(){
  ${o.status==='Reembolsado'?'':`<div class="mt-3"><div class="flex justify-between text-xs mb-1"><span class="mut">Reembolso · registrado ${o.d}</span><b style="color:${col}">${dl>0?dl+' días restantes':'Plazo vencido'}</b></div><div class="prog"><i style="width:${pc}%;background:${col}"></i></div></div>`}
  <div class="flex justify-end gap-4 mt-3 text-xs"><button class="text-[#FCEA0D]" onclick="notifyO('${o.id}')">Avisar al cliente${o.lastMsg?' ('+o.lastMsg.slice(5)+')':''}</button><button class="text-[#1AB1E6]" onclick="ordForm('${o.id}')">Editar</button><button class="text-rose-400" onclick="delO('${o.id}')">Eliminar</button></div></div>`}).join('')||empty());
 }
-function ordDebt(o,sg){const c=ent('c',o.cust);if(!c)return;c.balance=Math.max(0,c.balance+sg*odue(o));c.hist.push({d:ld(),type:sg>0?'Pedido':'Pedido anulado',note:o.name,amount:odue(o)})}
+function ordDebt(o,sg){const c=ent('c',o.cust);if(!c)return;c.balance=Math.max(0,c.balance+sg*odue(o));c.hist.push({d:ld(),type:sg>0?'Pedido':'Pedido anulado',note:o.name,amount:odue(o),imgs:[o.img]})}
 const opaid=o=>(o.pays||[]).reduce((a,p)=>a+p.amount,0),odue=o=>Math.max(0,o.value-opaid(o));
 const readO=()=>({name:$('on').value.trim(),cust:$('oc').value,sid:$('os').value,cost:+$('oco').value||0,value:+$('ov').value||0,status:$('ost').value,note:$('ono').value.trim(),debt:$('od').checked,img:window._img||'',adv:+(($('oa')||{}).value)||0});
 function gpo(){
@@ -860,7 +925,7 @@ function doMv(t,id,k){
 function hist(t,id){
  const e=ent(t,id),pu=t==='s'?db.purchases.filter(p=>p.sid===id).slice().reverse():[];
  modal(`<h3 class="font-semibold text-lg mb-2">Historial: ${esc(e.name)}</h3>${t==='s'?`<b class="text-sm">Compras</b>`+(pu.map(p=>`<div class="flex justify-between items-center py-2 border-b border-[#26343d]/60 text-sm"><span>${p.d} · ${p.lines.length} prod. <span class="mut">(pagado ${m(p.paid)})</span></span><span><b>${m(p.total)}</b> <button class="text-rose-400 ml-2" onclick="delPurch('${p.id}')">Eliminar</button></span></div>`).join('')||'<p class="mut text-sm py-2">Sin compras.</p>')+'<b class="text-sm block mt-3">Movimientos de saldo</b>':''}
- ${e.hist.slice().reverse().map(h=>`<div class="flex justify-between py-2 border-b border-[#26343d]/60 text-sm"><span>${h.d} · ${esc(h.type)} <span class="mut">${esc(h.note)}</span></span><b>${m(h.amount)}</b></div>`).join('')||empty()}<button class="btn2 w-full mt-3" onclick="closeM()">Cerrar</button>`);
+ ${e.hist.slice().reverse().map(h=>`<div class="flex justify-between py-2 border-b border-[#26343d]/60 text-sm"><span>${h.d} · ${esc(h.type)} <span class="mut">${esc(h.note)}</span>${(h.imgs||[]).filter(Boolean).length?`<div class="flex gap-1 mt-1 flex-wrap">${h.imgs.filter(Boolean).map(u=>`<img src="${u}" class="thumb w-12 h-12" alt="">`).join('')}</div>`:''}</span><b>${m(h.amount)}</b></div>`).join('')||empty()}<button class="btn2 w-full mt-3" onclick="closeM()">Cerrar</button>`);
 }
 function delPurch(id){
  const p=db.purchases.find(x=>x.id===id);if(!confirm('¿Eliminar la compra? Se restará el stock y la deuda asociada.'))return;
@@ -903,7 +968,7 @@ function vCash(){
  const d=ld(),t=db.tx.filter(x=>x.d===d),i=t.filter(x=>x.type==='in').reduce((s,x)=>s+x.amount,0),o=t.filter(x=>x.type==='out').reduce((s,x)=>s+x.amount,0);
  return head('Caja diaria')+`<div class="grid grid-cols-2 gap-3 mb-3"><div class="card"><div class="mut text-xs">Ingresos hoy</div><b class="text-[#FCEA0D] text-lg">${m(i)}</b></div><div class="card"><div class="mut text-xs">Egresos hoy</div><b class="text-rose-400 text-lg">${m(o)}</b></div></div>
  <div class="grid grid-cols-2 gap-3 mb-5"><button class="btn" onclick="txForm('in')">+ Ingreso</button><button class="btnr" onclick="txForm('out')">+ Gasto</button></div>
- <h3 class="font-semibold mb-2">Movimientos</h3>${db.tx.slice().reverse().slice(0,30).map(x=>`<div class="card mb-2 flex justify-between items-center text-sm"><div><b>${esc(x.cat)}</b><div class="mut">${x.d} · ${esc(x.method)} ${esc(x.note)}</div></div><div class="text-right"><b class="${x.type==='in'?'text-[#FCEA0D]':'text-rose-400'}">${x.type==='in'?'+':'−'}${m(x.amount)}</b><div class="flex gap-3 justify-end mt-1 text-xs"><button class="text-[#1AB1E6]" onclick="txForm('${x.type}','${x.id}')">Editar</button><button class="text-rose-400" onclick="delTx('${x.id}')">Eliminar</button></div></div></div>`).join('')||empty()}
+ <h3 class="font-semibold mb-2">Movimientos</h3>${db.tx.slice().reverse().slice(0,30).map(x=>`<div class="card mb-2 flex justify-between items-center text-sm"><div><b>${esc(x.cat)}</b><div class="mut">${x.d} · ${esc(x.method)}${x.src&&x.src!=='caja'?' · sale de '+x.src:''} ${esc(x.note)}</div></div><div class="text-right"><b class="${x.type==='in'?'text-[#FCEA0D]':'text-rose-400'}">${x.type==='in'?'+':'−'}${m(x.amount)}</b><div class="flex gap-3 justify-end mt-1 text-xs"><button class="text-[#1AB1E6]" onclick="txForm('${x.type}','${x.id}')">Editar</button><button class="text-rose-400" onclick="delTx('${x.id}')">Eliminar</button></div></div></div>`).join('')||empty()}
  <h3 class="font-semibold mt-5 mb-2">Ventas</h3>${db.sales.slice().reverse().slice(0,30).map(x=>`<div class="card mb-2 flex justify-between items-center text-sm"><div><b>${m(x.total)}</b> <span class="text-[#FCEA0D]">+${m(sp(x))}</span><div class="mut">${x.d} · ${esc(x.method)} · ${x.items.reduce((a,i)=>a+i.qty,0)} uds</div></div><button class="text-rose-400 text-xs" onclick="delSale('${x.id}')">Eliminar</button></div>`).join('')||empty()}
  <div class="card mt-5 space-y-2"><b>Respaldo de datos</b><p id="st" class="mut text-xs"></p><div class="grid grid-cols-2 gap-2"><button class="btn" onclick="exportDB()">Exportar respaldo</button><button class="btn2" onclick="$('imp').click()">Importar respaldo</button></div>
  <input id="imp" type="file" accept="application/json" class="hidden" onchange="importDB(this)"><button class="btnr w-full" onclick="logout()">Cerrar sesión</button></div>`;
@@ -912,10 +977,11 @@ function est(){const el=$('st');if(el)el.textContent='Datos sincronizados en la 
 function txForm(type,id){
  const e=db.tx.find(x=>x.id===id)||{},cats=[...new Set([...(type==='in'?['Venta libre','Servicio','Otros ingresos']:['Alquiler','Servicios','Transporte','Nómina','Mercancía','Otros gastos']),...(e.cat?[e.cat]:[])])];
  modal(`<h3 class="font-semibold text-lg mb-3">${id?'Editar':'Nuevo'} ${type==='in'?'ingreso':'gasto'}</h3><div class="space-y-2"><input id="ta" type="number" step="0.01" class="inp" placeholder="Monto" value="${e.amount??''}">
- <select id="tc" class="inp">${so(cats,e.cat)}</select><select id="tm" class="inp">${so(METHODS,e.method)}</select><input id="tn" class="inp" placeholder="Nota (opcional)" value="${esc(e.note)}">
+ <select id="tc" class="inp">${so(cats,e.cat)}</select><select id="tm" class="inp">${so(METHODS,e.method)}</select>
+ ${type==='out'?`<label class="block"><span class="mut text-[11px]">¿De dónde salió el dinero?</span><select id="ts" class="inp">${[['caja','Caja (lo restante de lo vendido)'],['fondo','Fondo'],['utilidades','Utilidades']].map(([k,t])=>`<option value="${k}" ${(e.src||'caja')===k?'selected':''}>${t}</option>`).join('')}</select></label>`:''}<input id="tn" class="inp" placeholder="Nota (opcional)" value="${esc(e.note)}">
  <div class="flex gap-2"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="saveTx('${type}','${id||''}')">Guardar</button></div></div>`);
 }
-function saveTx(type,id){const a=+$('ta').value;if(!(a>0))return toast('Monto inválido');const d={amount:a,cat:$('tc').value,method:$('tm').value,note:$('tn').value.trim()};if(id)Object.assign(db.tx.find(x=>x.id===id),d);else db.tx.push({id:uid(),d:ld(),type,...d});save();closeM();render();toast('Guardado')}
+function saveTx(type,id){const a=+$('ta').value;if(!(a>0))return toast('Monto inválido');const d={amount:a,cat:$('tc').value,method:$('tm').value,note:$('tn').value.trim()};if(type==='out')d.src=$('ts').value;if(id)Object.assign(db.tx.find(x=>x.id===id),d);else db.tx.push({id:uid(),d:ld(),type,...d});save();closeM();render();toast('Guardado')}
 function delTx(id){if(confirm('¿Eliminar este movimiento?')){db.tx=db.tx.filter(x=>x.id!==id);save();render()}}
 function delSale(id){
  const x=db.sales.find(v=>v.id===id);if(!confirm('¿Eliminar la venta y devolver las unidades al stock?'))return;
