@@ -361,7 +361,7 @@ const vSup=()=>vSup0()+vLotes()+vEnvios();
 function vLotes(){
  return `<h3 class="font-semibold mt-2">Compras por lotes</h3>`+(db.lotes.slice().reverse().map(o=>{
   const s=ent('s',o.sid)||{},it=landed(o),pend=o.status!=='recibido';
-  return `<div class="card"><div class="flex justify-between gap-2"><div><b>${esc(o.name||'Lote')}</b><div class="mut text-xs">${esc(s.name||'—')} · ${o.d}</div><div class="text-xs mt-0.5"><b class="text-slate-200">${units(o)} productos</b> <span class="mut">(${o.items.length} artículo${o.items.length>1?'s':''})${o.envId?' · envío agrupado':''}</span></div></div><span class="shrink-0 h-fit px-2 py-0.5 rounded-lg text-xs font-semibold ${pend?'bg-[#FCEA0D]/10 text-[#FCEA0D]':'bg-[#1AB1E6]/15 text-[#1AB1E6]'}">${pend?'Aún no disponible en tienda':'En tienda'}</span></div>
+  return `<div class="card"><div class="flex justify-between gap-2"><div><b>${esc(o.name||'Lote')}</b><div class="mut text-xs">${esc(s.name||'—')} · ${o.d}</div><div class="text-xs mt-0.5"><b class="text-slate-200">${units(o)} productos</b> <span class="mut">(${o.items.length} artículo${o.items.length>1?'s':''})${o.envId?' · envío agrupado':''}</span><span class="mut"> · peso aprox. ${wTxt(o)}</span></div></div><span class="shrink-0 h-fit px-2 py-0.5 rounded-lg text-xs font-semibold ${pend?'bg-[#FCEA0D]/10 text-[#FCEA0D]':'bg-[#1AB1E6]/15 text-[#1AB1E6]'}">${pend?'Aún no disponible en tienda':'En tienda'}</span></div>
   <div class="mt-2 text-sm">${it.map(i=>`<div class="flex justify-between gap-2 py-1 border-b border-[#26343d]/60"><span class="flex items-center gap-2">${i.img?`<img src="${i.img}" class="thumb w-9 h-9 shrink-0" alt="">`:''}<span>${i.qty}× ${esc(i.name)}${bosOf(i).length?` <span class="text-[11px] px-1.5 rounded bg-[#1AB1E6]/15 text-[#1AB1E6]">Bajo pedido: ${bosOf(i).map(a=>esc((ent('c',a.cust)||{}).name||'?')+' ×'+a.qty).join(', ')}</span>`:''}</span></span><span class="text-right">${m(i.lc)}${i.price>0&&i.lc>0?` <span class="mut text-xs">→ ${m(i.price)} (${((i.price-i.lc)/i.lc*100).toFixed(0)}%)</span>`:''}</span></div>`).join('')}</div>
   <div class="flex justify-between gap-2 text-xs mut mt-2"><span>Productos ${m(valOf(o))} · Taxes ${m(o.taxes)} · Envíos ${m(shipTot(o))}</span><b class="text-slate-200 shrink-0">Total ${m(valOf(o)+exTot(o))}</b></div>
   ${pend&&!+((o.ship||{}).int)?'<div class="text-xs text-[#FCEA0D] mt-1">Falta el envío Colombia–Venezuela (último paso). Si va junto con otros lotes, usa «Agrupar envío».</div>':''}
@@ -402,12 +402,12 @@ function setI(k,f,v){LF.items[k][f]=+v||0;sumLF()}
 function sumLF(){
  const it=landed(LF),v=valOf(LF),ex=exTot(LF),debt=Math.max(0,v+(+LF.taxes||0)-(+LF.paid||0));
  it.forEach((i,k)=>{const e=$('lr'+k);if(!e)return;const sg=sugOf(i.lc),a=accOf(i.lc,sg);e.innerHTML='Costo final: '+m(i.lc)+' c/u'+(i.price>0&&i.lc>0?` · ganancia ${((i.price-i.lc)/i.lc*100).toFixed(1)}% (${m(i.price-i.lc)} por unidad)`:'')+(i.lc>0?`<div class="text-[#FCEA0D]">Sugerido (+${PCT().mk}%): <b>${m(sg)}</b> <button type="button" class="underline" onclick="useSug(${k})">usar</button> <span class="mut">· utilidades ${m(a.ut)} · fondo ${m(a.fo)}</span></div>`:'')});
- $('lsum').innerHTML=`<div class="flex justify-between"><span class="mut">Total de productos</span><b>${units(LF)} unidades</b></div><div class="flex justify-between"><span class="mut">Valor de los productos</span><b>${m(v)}</b></div><div class="flex justify-between"><span class="mut">Taxes y envíos a repartir</span><b>${m(ex)}</b></div><div class="flex justify-between text-base mt-1"><span>Total del lote</span><b class="text-[#FCEA0D]">${m(v+ex)}</b></div><div class="flex justify-between"><span class="mut">Deuda con el proveedor</span><b class="text-rose-400">${m(debt)}</b></div>`;
+ $('lsum').innerHTML=`<div class="flex justify-between"><span class="mut">Total de productos</span><b>${units(LF)} unidades</b></div><div class="flex justify-between"><span class="mut">Peso aproximado</span><b>${wTxt(LF)}</b></div><div class="flex justify-between"><span class="mut">Valor de los productos</span><b>${m(v)}</b></div><div class="flex justify-between"><span class="mut">Taxes y envíos a repartir</span><b>${m(ex)}</b></div><div class="flex justify-between text-base mt-1"><span>Total del lote</span><b class="text-[#FCEA0D]">${m(v+ex)}</b></div><div class="flex justify-between"><span class="mut">Deuda con el proveedor</span><b class="text-rose-400">${m(debt)}</b></div>`;
 }
 async function saveLF(){
  const its=LF.items.filter(i=>String(i.name).trim()&&i.qty>0);if(!its.length)return toast('Agrega al menos un producto');
  for(const i of its){const b=i.bo?(i.bos||[]):[];if(b.some(a=>!a.cust))return toast('Elige el cliente de: '+i.name);if(b.reduce((x,a)=>x+(+a.qty||0),0)>i.qty)return toast('Las unidades bajo pedido superan la cantidad de: '+i.name)}
- LF.items=its.map(i=>{const b=(i.bo?(i.bos||[]):[]).filter(a=>a.cust&&a.qty>0),o={...i,name:String(i.name).trim(),bos:b,bo:b.length>0};delete o.cust;delete o.bq;delete o.odebt;return o});
+ LF.items=its.map(i=>{const b=(i.bo?(i.bos||[]):[]).filter(a=>a.cust&&a.qty>0),o={...i,name:String(i.name).trim(),bos:b.map(a=>({...a,odebt:a.odebt!==false})),bo:b.length>0};delete o.cust;delete o.bq;delete o.odebt;return o});
  for(const i of LF.items){if(i.img&&i.img.startsWith('data:')){toast('Subiendo fotos…');i.img=(await upImg(i.img))||''}}
  const old=LF.id?db.lotes.find(x=>x.id===LF.id):null,s=ent('s',LF.sid),id=LF.id||uid();LF.id=id;
  LF.debt=Math.max(0,valOf(LF)+(+LF.taxes||0)-(+LF.paid||0));
@@ -598,14 +598,16 @@ function drawEF(){
  <label class="block"><span class="mut text-[11px]">Costo total del envío (COP)</span><input type="number" class="inp" value="${EF.total||''}" oninput="EF.total=+this.value||0;sumEF()"></label>
  <label class="block mt-2"><span class="mut text-[11px]">Cómo repartirlo entre los lotes</span><select class="inp" onchange="EF.mode=this.value;sumEF()"><option value="igual" ${EF.mode==='igual'?'selected':''}>Por igual entre todos los productos</option><option value="prop" ${EF.mode==='prop'?'selected':''}>Proporcional al costo de cada lote</option><option value="peso" ${EF.mode==='peso'?'selected':''}>Por peso de los productos</option></select></label>
  <b class="text-sm block mt-3">Lotes que van en este envío</b>
- ${el.map(l=>`<label class="flex items-center gap-2 py-2 border-b border-[#26343d]/60 text-sm"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${EF.lotes.includes(l.id)?'checked':''} onchange="togEF('${l.id}',this.checked)"><span class="flex-1">${esc(l.name||'Lote')} <span class="mut text-xs">· ${esc((ent('s',l.sid)||{}).name||'')} · ${units(l)} prod. · ${m(valOf(l))}</span></span></label>`).join('')||'<p class="mut text-sm py-2">No hay lotes disponibles para agrupar.</p>'}
+ ${el.map(l=>`<label class="flex items-center gap-2 py-2 border-b border-[#26343d]/60 text-sm"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${EF.lotes.includes(l.id)?'checked':''} onchange="togEF('${l.id}',this.checked)"><span class="flex-1">${esc(l.name||'Lote')} <span class="mut text-xs">· ${esc((ent('s',l.sid)||{}).name||'')} · ${units(l)} prod. · ${wTxt(l)} · ${m(valOf(l))}</span></span></label>`).join('')||'<p class="mut text-sm py-2">No hay lotes disponibles para agrupar.</p>'}
  <div id="esum" class="card mt-3 text-sm"></div>
  <div class="flex gap-2 pt-3"><button class="btn2 flex-1" onclick="closeM()">Cancelar</button><button class="btn flex-1" onclick="saveEF()">Guardar envío</button></div>`);sumEF();
 }
 function togEF(id,on){EF.lotes=EF.lotes.filter(x=>x!==id);if(on)EF.lotes.push(id);sumEF()}
 function sumEF(){
- const a=envAlloc(EF),u=a.reduce((x,y)=>x+units(y.l),0);
- $('esum').innerHTML=a.map(x=>`<div class="flex justify-between"><span class="mut">${esc(x.l.name||'Lote')} (${units(x.l)} prod.)</span><b>${m(x.sh)}</b></div>`).join('')+(a.length?`<div class="flex justify-between mt-1"><span class="mut">Costo por producto</span><b class="text-[#FCEA0D]">${m((+EF.total||0)/(u||1))}</b></div>`:'<span class="mut">Elige al menos un lote</span>');
+ const a=envAlloc(EF),u=a.reduce((x,y)=>x+units(y.l),0),W=a.reduce((x,y)=>x+loteW(y.l).g,0),miss=a.reduce((x,y)=>x+loteW(y.l).miss,0),kr=CZ().kiloRate,est=Math.round(W/1000*kr);
+ $('esum').innerHTML=(a.length?`<div class="rounded-xl bg-[#10171c] p-3 mb-2"><div class="flex justify-between"><span class="mut">Peso aproximado de los lotes</span><b>${(W/1000).toFixed(2)} kg</b></div><div class="flex justify-between"><span class="mut">Envío aproximado (${(W/1000).toFixed(2)} kg × ${m(kr)}/kg)</span><b class="text-[#FCEA0D]">${m(est)}</b></div>${miss?`<p class="text-[11px] text-[#FCEA0D] mt-1">Faltan los pesos de ${miss} unidades: el cálculo es parcial.</p>`:''}${est>0?`<button type="button" class="underline text-[#1AB1E6] text-xs mt-1" onclick="EF.total=${est};drawEF()">Usar este valor como costo del envío</button>`:''}</div>`:'')
+ +a.map(x=>`<div class="flex justify-between"><span class="mut">${esc(x.l.name||'Lote')} (${units(x.l)} prod. · ${(loteW(x.l).g/1000).toFixed(2)} kg)</span><b>${m(x.sh)}</b></div>`).join('')
+ +(a.length?`<div class="flex justify-between mt-1"><span class="mut">Costo por producto</span><b class="text-[#FCEA0D]">${m((+EF.total||0)/(u||1))}</b></div>`:'<span class="mut">Elige al menos un lote</span>');
 }
 function saveEF(){
  if(!EF.lotes.length)return toast('Elige al menos un lote');
@@ -722,43 +724,47 @@ function sugAll(){const L=landed(LF);LF.items.forEach((i,k)=>{if(!(i.price>0)&&L
 // >>> AQUÍ puedes escribir los pesos iniciales en GRAMOS por unidad. También se editan dentro de la app (Cotizador > Pesos).
 const PESOS_BASE={'Hot Wheels Básicos':0,'Hot Wheels Premium':0,'Hot Wheels Team Transport':0,'Hot Wheels Doble Pack':0,'Hot Wheels RLC':0,'Tomica':0,'M2':0,'Sueltos':0,'Greenlight':0,'Racing Champions':0,'Matchbox Moving Parts':0,'5 Pack Hot Wheels':0,'Protector blíster básico':0,'Protector blíster premium':0,'Protector PVC':0,'Protector acrílico':0,'Protector plástico suelto':0,'Ruedas de goma':0,'Mini GT':0,'Kaido House':0};
 const PTYPES=Object.keys(PESOS_BASE),PES=()=>({...PESOS_BASE,...((db.config.find(x=>x.id==='pesos')||{}).w||{})}),unitW=i=>+(PES()[i.ptype]||0);
+const loteW=l=>{let g=0,miss=0;l.items.forEach(i=>{const w=unitW(i);if(w>0)g+=w*i.qty;else miss+=i.qty});return{g,miss}};
+const wTxt=l=>{const w=loteW(l);return (w.g/1000).toFixed(2)+' kg'+(w.miss?` (faltan ${w.miss} uds sin peso)`:'')};
 function setPeso(i,v){const w={...PES()};w[PTYPES[i]]=+v||0;const r={id:'pesos',w},k=db.config.findIndex(x=>x.id==='pesos');if(k>=0)db.config[k]=r;else db.config.push(r);save();toast('Peso guardado')}
 const CZ=()=>({usaShip:8,taxPct:18,lbRate:2.55,colShip:25000,ivaPct:19,kiloRate:25000,ivaBase:'valor',...(db.config.find(x=>x.id==='cotz')||{})});
 function setCz(k,v){const r={...CZ(),id:'cotz',[k]:k==='ivaBase'?v:(+v||0)},i=db.config.findIndex(x=>x.id==='cotz');if(i>=0)db.config[i]=r;else db.config.push(r);save();drawQ()}
-let QT={name:'',val:0,cur:'USD',qty:1,ptype:'',grams:0,on:{usa:true,tax:true,cas:true,col:true,iva:true,intl:true}};
+const mkQ=()=>({name:'',val:0,cur:'USD',qty:1,ptype:'',grams:0});
+let QT={items:[mkQ()],on:{usa:true,tax:true,cas:true,col:true,iva:true,intl:true}};
 function calcQ(){
- const Z=CZ(),rate=rCop(),q=QT,qty=Math.max(1,+q.qty||1),g=(q.ptype?(PES()[q.ptype]||0):0)||+q.grams||0,kg=g*qty/1000,lb=g*qty/453.592;
- const valUSD=q.cur==='USD'?q.val*qty:(rate>0?q.val*qty/rate:0),valCOP=q.cur==='USD'?q.val*qty*rate:q.val*qty;
- const usaShip=q.on.usa?Z.usaShip:0,tax=q.on.tax?valUSD*Z.taxPct/100:0,cas=q.on.cas?lb*Z.lbRate:0,usaCOP=(usaShip+tax+cas)*rate;
- const colShip=q.on.col?Z.colShip:0,intl=q.on.intl?kg*Z.kiloRate:0,iva=q.on.iva?(Z.ivaBase==='cif'?valCOP+usaCOP:valCOP)*Z.ivaPct/100:0;
- const total=valCOP+usaCOP+colShip+iva+intl;
- return{g,kg,lb,valCOP,usaShip,tax,cas,colShip,iva,intl,total,per:total/qty,rate,qty};
+ const Z=CZ(),rate=rCop(),on=QT.on;
+ const its=QT.items.map(q=>{const qty=Math.max(1,+q.qty||1),g=(q.ptype?(PES()[q.ptype]||0):0)||+q.grams||0;return{q,qty,g,kg:g*qty/1000,lb:g*qty/453.592,valCOP:(q.cur==='USD'?q.val*rate:q.val)*qty,valUSD:q.cur==='USD'?q.val*qty:(rate>0?q.val*qty/rate:0)}});
+ const U=its.reduce((a,x)=>a+x.qty,0)||1,usaShip=on.usa?Z.usaShip*rate:0,colShip=on.col?Z.colShip:0;
+ its.forEach(x=>{x.tax=on.tax?x.valUSD*Z.taxPct/100*rate:0;x.cas=on.cas?x.lb*Z.lbRate*rate:0;x.intl=on.intl?x.kg*Z.kiloRate:0;x.fl=(usaShip+colShip)*x.qty/U;
+  const usaC=x.tax+x.cas+usaShip*x.qty/U;x.iva=on.iva?(Z.ivaBase==='cif'?x.valCOP+usaC:x.valCOP)*Z.ivaPct/100:0;x.total=x.valCOP+x.tax+x.cas+x.intl+x.fl+x.iva;x.per=x.total/x.qty});
+ const sm=k=>its.reduce((a,x)=>a+x[k],0);
+ return{its,rate,usaShip,colShip,valCOP:sm('valCOP'),tax:sm('tax'),cas:sm('cas'),intl:sm('intl'),iva:sm('iva'),kg:sm('kg'),lb:sm('lb'),total:sm('total'),units:U};
 }
 function vCot(){
  const Z=CZ(),lb=(t,h)=>`<label class="block"><span class="mut text-[11px]">${t}</span>${h}</label>`;
- return head('Cotizador de pedidos')+`<div class="card full space-y-2">
- ${lb('Producto (opcional)',`<input class="inp" value="${esc(QT.name)}" oninput="QT.name=this.value">`)}
- <div class="grid grid-cols-3 gap-2">${lb('Valor del producto',`<input type="number" step="0.01" class="inp" value="${QT.val||''}" oninput="QT.val=+this.value||0;drawQ()">`)}${lb('Moneda',`<select class="inp" onchange="QT.cur=this.value;drawQ()"><option ${QT.cur==='USD'?'selected':''}>USD</option><option ${QT.cur==='COP'?'selected':''}>COP</option></select>`)}${lb('Cantidad',`<input type="number" min="1" class="inp" value="${QT.qty}" oninput="QT.qty=+this.value||1;drawQ()">`)}</div>
- <div class="grid grid-cols-2 gap-2">${lb('Tipo de producto (toma su peso)',`<select class="inp" onchange="QT.ptype=this.value;drawQ()"><option value="">— Escribir el peso a mano —</option>${PTYPES.map(t=>`<option ${QT.ptype===t?'selected':''}>${esc(t)}</option>`).join('')}</select>`)}${lb('Peso por unidad (gramos)',`<input type="number" class="inp" value="${QT.grams||''}" oninput="QT.grams=+this.value||0;drawQ()">`)}</div></div>
- <div id="qres" class="card full"></div>
+ return head('Cotizador de pedidos',`<button class="btn flex items-center gap-1" onclick="QT.items.push(mkQ());render()">${ic('plus',18)} Producto</button>`)+
+ QT.items.map((q,k)=>`<div class="card full space-y-2"><div class="flex gap-2 items-end"><div class="flex-1">${lb('Producto '+(k+1)+' (opcional)',`<input class="inp" value="${esc(q.name)}" oninput="QT.items[${k}].name=this.value;drawQ()">`)}</div>${QT.items.length>1?`<button class="text-rose-400 px-2 pb-2" onclick="QT.items.splice(${k},1);render()">✕</button>`:''}</div>
+ <div class="grid grid-cols-3 gap-2">${lb('Valor (por unidad)',`<input type="number" step="0.01" class="inp" value="${q.val||''}" oninput="QT.items[${k}].val=+this.value||0;drawQ()">`)}${lb('Moneda',`<select class="inp" onchange="QT.items[${k}].cur=this.value;drawQ()"><option ${q.cur==='USD'?'selected':''}>USD</option><option ${q.cur==='COP'?'selected':''}>COP</option></select>`)}${lb('Cantidad',`<input type="number" min="1" class="inp" value="${q.qty}" oninput="QT.items[${k}].qty=+this.value||1;drawQ()">`)}</div>
+ <div class="grid grid-cols-2 gap-2">${lb('Tipo de producto (toma su peso)',`<select class="inp" onchange="QT.items[${k}].ptype=this.value;drawQ()"><option value="">— Escribir el peso a mano —</option>${PTYPES.map(t=>`<option ${q.ptype===t?'selected':''}>${esc(t)}</option>`).join('')}</select>`)}${lb('Peso por unidad (gramos)',`<input type="number" class="inp" value="${q.grams||''}" oninput="QT.items[${k}].grams=+this.value||0;drawQ()">`)}</div></div>`).join('')
+ +`<div id="qres" class="card full"></div>
  <details class="card full"><summary class="cursor-pointer font-semibold">Tarifas (editables)</summary><div class="grid grid-cols-2 gap-2 mt-3">${[['usaShip','Envío nacional USA (USD)'],['taxPct','Taxes USA (%)'],['lbRate','Casillero (USD por libra)'],['colShip','Envío nacional Colombia (COP)'],['ivaPct','Impuesto Colombia (%)'],['kiloRate','Envío internacional (COP por kilo)']].map(([k,t])=>lb(t,`<input type="number" step="0.01" class="inp" value="${Z[k]}" onchange="setCz('${k}',this.value)">`)).join('')}${lb('El impuesto de Colombia se calcula sobre',`<select class="inp" onchange="setCz('ivaBase',this.value)"><option value="valor" ${Z.ivaBase==='valor'?'selected':''}>Solo el valor del producto</option><option value="cif" ${Z.ivaBase==='cif'?'selected':''}>Valor + taxes + envío USA + casillero</option></select>`)}</div></details>
  <details class="card full"><summary class="cursor-pointer font-semibold">Pesos por tipo de producto (gramos)</summary><p class="mut text-xs mt-2">Déjalos en 0 hasta tenerlos. Se usan aquí y para repartir los envíos por peso en los lotes.</p><div class="grid grid-cols-2 gap-2 mt-3">${PTYPES.map((t,i)=>lb(esc(t),`<input type="number" class="inp" value="${PES()[t]||''}" placeholder="0" onchange="setPeso(${i},this.value)">`)).join('')}</div></details>`;
 }
 function drawQ(){
  const e=$('qres');if(!e)return;
- const r=calcQ(),on=QT.on,Z=CZ(),sg=sugOf(r.per),a=accOf(r.per,sg),cu=k=>QT.on[k];
+ const r=calcQ(),on=QT.on,Z=CZ(),multi=r.its.length>1;
  const row=(k,t,v)=>`<label class="flex items-center justify-between gap-2 py-2 border-b border-[#26343d]/60 text-sm"><span class="flex items-center gap-2"><input type="checkbox" class="w-5 h-5 accent-[#F7501B]" ${on[k]?'checked':''} onchange="QT.on.${k}=this.checked;drawQ()">${t}</span><b class="${on[k]?'':'mut'}">${m(v)}</b></label>`;
- e.innerHTML=`<b>¿Qué aplica a este producto?</b><div class="text-xs mut mb-1">Dólar usado: ${m(r.rate)} por USD</div>
- <div class="flex justify-between py-2 border-b border-[#26343d]/60 text-sm"><span>Valor del producto${r.qty>1?' × '+r.qty:''}</span><b>${m(r.valCOP)}</b></div>
- ${row('usa','Envío nacional USA ($'+Z.usaShip+')',r.usaShip*r.rate)}${row('tax','Taxes USA ('+Z.taxPct+'%)',r.tax*r.rate)}${row('cas','Casillero ('+r.lb.toFixed(2)+' lb × $'+Z.lbRate+')',r.cas*r.rate)}
+ e.innerHTML=`<b>¿Qué aplica a estos productos?</b><div class="text-xs mut mb-1">Dólar usado: ${m(r.rate)} por USD${multi?' · el envío de USA y el de Colombia se cobran una vez y se reparten por unidad':''}</div>
+ <div class="flex justify-between py-2 border-b border-[#26343d]/60 text-sm"><span>Valor de los productos</span><b>${m(r.valCOP)}</b></div>
+ ${row('usa','Envío nacional USA ($'+Z.usaShip+')',r.usaShip)}${row('tax','Taxes USA ('+Z.taxPct+'%)',r.tax)}${row('cas','Casillero ('+r.lb.toFixed(2)+' lb × $'+Z.lbRate+')',r.cas)}
  ${row('col','Envío nacional Colombia',r.colShip)}${row('iva','Impuesto Colombia ('+Z.ivaPct+'%)',r.iva)}${row('intl','Envío internacional ('+r.kg.toFixed(3)+' kg × '+m(Z.kiloRate)+')',r.intl)}
- ${r.g===0&&(on.cas||on.intl)?'<p class="text-xs text-[#FCEA0D] mt-2">Falta el peso: elige un tipo de producto con peso o escríbelo a mano.</p>':''}
- <div class="flex justify-between text-lg font-semibold mt-3"><span>Costo total</span><span>${m(r.total)}</span></div>
- ${r.qty>1?`<div class="flex justify-between text-sm"><span class="mut">Costo por unidad</span><b>${m(r.per)}</b></div>`:''}
- <div class="rounded-xl bg-[#10171c] p-3 mt-3"><div class="mut text-xs">Precio sugerido por unidad (+${PCT().mk}%)</div><div class="text-2xl font-bold text-[#FCEA0D]">${m(sg)}</div><div class="text-xs text-[#1AB1E6]">${mu(usd(sg))} · ${mb(bs(sg))}</div><div class="text-xs mut mt-1">Utilidades ${m(a.ut)} · fondo ${m(a.fo)}</div></div>
- <button class="btn w-full mt-3" onclick="createFromQ()">Crear pedido con este precio</button>`;
+ ${r.kg===0&&(on.cas||on.intl)?'<p class="text-xs text-[#FCEA0D] mt-2">Falta el peso de algún producto: elige un tipo con peso o escríbelo a mano.</p>':''}
+ <div class="flex justify-between text-sm mt-2"><span class="mut">Peso total aproximado</span><b>${r.kg.toFixed(3)} kg</b></div>
+ <div class="flex justify-between text-lg font-semibold mt-1"><span>Costo total</span><span>${m(r.total)}</span></div>
+ <b class="block mt-4">Precio sugerido por producto (+${PCT().mk}%)</b>
+ ${r.its.map((x,k)=>{const sg=sugOf(x.per),a=accOf(x.per,sg);return `<div class="rounded-xl bg-[#10171c] p-3 mt-2"><div class="flex justify-between gap-2"><b class="truncate">${esc(x.q.name||'Producto '+(k+1))}${x.qty>1?' × '+x.qty:''}</b><span class="mut text-xs shrink-0">costo ${m(x.per)} c/u</span></div><div class="text-2xl font-bold text-[#FCEA0D]">${m(sg)}</div><div class="text-xs text-[#1AB1E6]">${mu(usd(sg))} · ${mb(bs(sg))}</div><div class="text-xs mut mt-1">Utilidades ${m(a.ut)} · fondo ${m(a.fo)}</div><button class="btn w-full mt-2 !py-2 text-sm" onclick="createFromQ(${k})">Crear pedido con este precio</button></div>`}).join('')}`;
 }
-function createFromQ(){const r=calcQ();if(!(r.total>0))return toast('Escribe el valor del producto');view='ord';render();ordForm('',{name:QT.name,cost:Math.round(r.per),value:sugOf(r.per),status:OST[0],debt:true})}
+function createFromQ(k){const x=calcQ().its[k];if(!(x.total>0))return toast('Escribe el valor del producto');view='ord';render();ordForm('',{name:x.q.name,cost:Math.round(x.per),value:sugOf(x.per),status:OST[0],debt:true})}
 
 /* ---------- FIADO: extender plazo ---------- */
 const FC=()=>({auto7:true,days:7,...(db.config.find(x=>x.id==='fcfg')||{})});
@@ -883,7 +889,8 @@ function vOrd(){
  <div class="text-xs mut mt-0.5">Cliente: <span class="text-slate-200">${esc(nm('c',o.cust))||'—'}</span></div><div class="text-xs mut">Proveedor: <span class="text-slate-200">${esc(nm('s',o.sid))||'—'}</span></div>
  ${o.cost>0&&o.value>0?`<div class="text-xs mut">Costo ${m(o.cost)} · Ganancia <span class="text-[#FCEA0D]">${m(o.value-o.cost)} (${((o.value-o.cost)/o.cost*100).toFixed(0)}%)</span></div>`:''}
  ${o.debt?'<span class="inline-block mt-1 px-2 py-0.5 rounded-md text-[11px] bg-rose-500/15 text-rose-400">Cliente lo debe</span>':''}</div></div>
- ${o.value>0?`<div class="mt-3"><div class="flex justify-between text-xs mb-1"><span class="mut">Anticipos ${m(opaid(o))} · Falta <b class="text-rose-400">${m(odue(o))}</b></span><span class="flex gap-3"><button class="text-[#1AB1E6]" onclick="advForm('${o.id}')">+ Anticipo</button>${opaid(o)>0?`<button class="text-[#1AB1E6]" onclick="advList('${o.id}')">Ver</button>`:''}</span></div><div class="prog"><i style="width:${Math.min(100,opaid(o)/o.value*100)}%;background:#1AB1E6"></i></div></div>`:''}
+ ${o.value>0&&!o.debt?`<div class="mt-3 text-xs"><b class="text-[#1AB1E6]">Sin deuda registrada</b>${opaid(o)>0?` <span class="mut">(anticipos ${m(opaid(o))})</span>`:''}</div>`:''}
+ ${o.value>0&&o.debt?`<div class="mt-3"><div class="flex justify-between text-xs mb-1"><span class="mut">Anticipos ${m(opaid(o))} · Falta <b class="text-rose-400">${m(odue(o))}</b></span><span class="flex gap-3"><button class="text-[#1AB1E6]" onclick="advForm('${o.id}')">+ Anticipo</button>${opaid(o)>0?`<button class="text-[#1AB1E6]" onclick="advList('${o.id}')">Ver</button>`:''}</span></div><div class="prog"><i style="width:${Math.min(100,opaid(o)/o.value*100)}%;background:#1AB1E6"></i></div></div>`:''}
  <div class="mt-3"><div class="mut text-xs mb-1">Dónde está ahora</div><select class="inp !py-1.5 text-sm ${OBG[o.status]||''}" onchange="setSt('${o.id}',this.value)">${so(OST,o.status)}</select>${o.note?`<p class="text-xs mut mt-1">${esc(o.note)}</p>`:''}</div>
  ${o.status==='Reembolsado'?'':`<div class="mt-3"><div class="flex justify-between text-xs mb-1"><span class="mut">Reembolso · registrado ${o.d}</span><b style="color:${col}">${dl>0?dl+' días restantes':'Plazo vencido'}</b></div><div class="prog"><i style="width:${pc}%;background:${col}"></i></div></div>`}
  <div class="flex justify-end gap-4 mt-3 text-xs"><button class="text-[#FCEA0D]" onclick="notifyO('${o.id}')">Avisar al cliente${o.lastMsg?' ('+o.lastMsg.slice(5)+')':''}</button><button class="text-[#1AB1E6]" onclick="ordForm('${o.id}')">Editar</button><button class="text-rose-400" onclick="delO('${o.id}')">Eliminar</button></div></div>`}).join('')||empty());
